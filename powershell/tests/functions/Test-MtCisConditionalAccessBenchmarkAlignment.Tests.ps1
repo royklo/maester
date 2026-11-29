@@ -7,6 +7,9 @@
             'Test-MtCisBlockLegacyAuthentication',
             'Test-MtCisSignInRiskPolicy',
             'Test-MtCisBlockAuthenticationTransfer',
+            'Test-MtCisUserRiskPolicy',
+            'Test-MtCisBlockDeviceCodeFlow',
+            'Test-MtCisPeriodicReauthentication',
             'Test-MtCisTokenProtection',
             'Test-MtCisMfaForAdminRole',
             'Test-MtCisMfaForEveryUser',
@@ -34,13 +37,16 @@
                 [string[]] $ClientAppTypes = @(),
                 [string[]] $SignInRiskLevels = @(),
                 [string[]] $TransferMethods = @(),
+                [string[]] $UserRiskLevels = @(),
+                [string] $AuthenticationStrengthId = 'strength-id',
+                [object] $SignInFrequency = $null,
                 [string] $ApplicationFilterMode,
                 [ValidateSet('AND', 'OR')]
                 [string] $GrantOperator = 'OR'
             )
 
             $authenticationStrength = if ($AllowedCombinations.Count -gt 0 -or $IncludeAuthenticationStrength) {
-                [PSCustomObject]@{ id = 'strength-id'; allowedCombinations = $AllowedCombinations }
+                [PSCustomObject]@{ id = $AuthenticationStrengthId; allowedCombinations = $AllowedCombinations }
             } else {
                 $null
             }
@@ -71,7 +77,7 @@
                         excludePlatforms = @()
                     }
                     clientAppTypes = $ClientAppTypes
-                    userRiskLevels = @()
+                    userRiskLevels = $UserRiskLevels
                     signInRiskLevels = $SignInRiskLevels
                     insiderRiskLevels = @()
                     authenticationFlows = [PSCustomObject]@{ transferMethods = $TransferMethods }
@@ -86,6 +92,7 @@
                 }
                 sessionControls = [PSCustomObject]@{
                     secureSignInSession = [PSCustomObject]@{ isEnabled = $true }
+                    signInFrequency = $SignInFrequency
                 }
             }
         }
@@ -221,6 +228,91 @@
 
             Test-MtCisBlockAuthenticationTransfer | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*users: break-glass-id*' }
+        }
+    }
+
+    Context 'CIS.M365.5.2.2.6 risk remediation for high user risk' {
+        BeforeEach {
+            $script:everyTime = [PSCustomObject]@{ isEnabled = $true; frequencyInterval = 'everyTime' }
+        }
+
+        It 'passes risk remediation with the built-in MFA strength, AND and every time' {
+            $script:policy = New-TestPolicy -UserRiskLevels @('high') -BuiltInControls @('riskRemediation') -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000002' -GrantOperator AND -SignInFrequency $script:everyTime
+
+            Test-MtCisUserRiskPolicy | Should -BeTrue
+        }
+
+        It 'passes when medium is selected together with high' {
+            $script:policy = New-TestPolicy -UserRiskLevels @('medium', 'high') -BuiltInControls @('riskRemediation') -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000004' -GrantOperator AND -SignInFrequency $script:everyTime
+
+            Test-MtCisUserRiskPolicy | Should -BeTrue
+        }
+
+        It 'fails the v7 shape: password change and MFA' {
+            $script:policy = New-TestPolicy -UserRiskLevels @('high') -BuiltInControls @('mfa', 'passwordChange') -GrantOperator AND -SignInFrequency $script:everyTime
+
+            Test-MtCisUserRiskPolicy | Should -BeFalse
+        }
+
+        It 'fails a custom authentication strength' {
+            $script:policy = New-TestPolicy -UserRiskLevels @('high') -BuiltInControls @('riskRemediation') -IncludeAuthenticationStrength -AuthenticationStrengthId 'custom-strength' -GrantOperator AND -SignInFrequency $script:everyTime
+
+            Test-MtCisUserRiskPolicy | Should -BeFalse
+        }
+
+        It 'fails the OR operator' {
+            $script:policy = New-TestPolicy -UserRiskLevels @('high') -BuiltInControls @('riskRemediation') -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000002' -GrantOperator OR -SignInFrequency $script:everyTime
+
+            Test-MtCisUserRiskPolicy | Should -BeFalse
+        }
+
+        It 'fails when an application is excluded' {
+            $script:policy = New-TestPolicy -UserRiskLevels @('high') -BuiltInControls @('riskRemediation') -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000002' -GrantOperator AND -SignInFrequency $script:everyTime -ExcludeApplications @('application-id')
+
+            Test-MtCisUserRiskPolicy | Should -BeFalse
+        }
+    }
+
+    Context 'CIS v8 Conditional Access checks with documented resource exclusions' {
+        It 'CIS.M365.5.2.2.12 passes without investigation when nothing is excluded' {
+            $script:policy = New-TestPolicy -TransferMethods @('deviceCodeFlow') -BuiltInControls @('block')
+
+            Test-MtCisBlockDeviceCodeFlow | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate }
+        }
+
+        It 'CIS.M365.5.2.2.12 asks for investigation when Device Registration Service is excluded' {
+            $script:policy = New-TestPolicy -TransferMethods @('deviceCodeFlow') -BuiltInControls @('block') -ExcludeApplications @('01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9')
+
+            Test-MtCisBlockDeviceCodeFlow | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate -and $Result -like '*01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9*' }
+        }
+
+        It 'CIS.M365.5.2.2.12 fails a policy that does not include all users' {
+            $script:policy = New-TestPolicy -IncludeUsers @('user-id') -TransferMethods @('deviceCodeFlow') -BuiltInControls @('block')
+
+            Test-MtCisBlockDeviceCodeFlow | Should -BeFalse
+        }
+
+        It 'CIS.M365.5.2.2.13 asks for investigation for 7 days with an excluded application' {
+            $script:policy = New-TestPolicy -SignInFrequency ([PSCustomObject]@{ isEnabled = $true; frequencyInterval = 'timeBased'; type = 'days'; value = 7 }) -ExcludeApplications @('application-id')
+
+            Test-MtCisPeriodicReauthentication | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
+        }
+
+        It 'CIS.M365.5.2.2.13 fails 8 days' {
+            $script:policy = New-TestPolicy -SignInFrequency ([PSCustomObject]@{ isEnabled = $true; frequencyInterval = 'timeBased'; type = 'days'; value = 8 })
+
+            Test-MtCisPeriodicReauthentication | Should -BeFalse
+        }
+
+        It 'CIS.M365.5.2.2.13 passes 20 hours and every time' {
+            $script:policy = New-TestPolicy -SignInFrequency ([PSCustomObject]@{ isEnabled = $true; frequencyInterval = 'timeBased'; type = 'hours'; value = 20 })
+            Test-MtCisPeriodicReauthentication | Should -BeTrue
+
+            $script:policy = New-TestPolicy -SignInFrequency ([PSCustomObject]@{ isEnabled = $true; frequencyInterval = 'everyTime' })
+            Test-MtCisPeriodicReauthentication | Should -BeTrue
         }
     }
 
