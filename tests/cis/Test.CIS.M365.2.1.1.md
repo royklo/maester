@@ -1,10 +1,13 @@
 2.1.1 (L2) Ensure Safe Links for Office Applications is Enabled
 
-Enabling Safe Links policy for Office applications allows URL's that exist inside of Office documents and email applications opened by Office, Office Online and Office mobile to be processed against Defender for Office time-of-click verification and rewritten if required.
+Safe Links checks links in email, Teams and Office apps when a user clicks them, and blocks known malicious sites even after a message was delivered.
 
->Note: E5 Licensing includes a number of Built-in Protection policies. When auditing policies note which policy you are viewing, and keep in mind CIS recommendations often extend the Default or Built-in Policies provided by MS. In order to Pass the highest priority policy must match all settings recommended.
+CIS v8 accepts any policy that is turned on and applies broadly:
 
-The check evaluates the policy associated with the priority-0 Safe Links rule. The rule must be enabled; matching policy settings do not pass if the rule is disabled.
+* the **Standard** or **Strict** preset security policy. Microsoft sets their Safe Links settings and they cannot be changed, so the check only needs the preset to be on;
+* a custom Safe Links policy whose rule is turned on and whose settings match the list below.
+
+The **Built-in protection** preset does not meet the recommendation, because Microsoft lets users click through and does not rewrite URLs in it. A qualifying preset or policy that names recipients, groups or domains, or has exceptions, passes with **Investigate**: confirm it covers the whole organisation. Unlike the CIS v7 version of this check, the highest-priority policy does not have to be the one that meets the settings.
 
 #### Rationale
 
@@ -16,7 +19,9 @@ User impact associated with this change is minor - users may experience a very s
 
 #### Remediation action
 
-To create a Safe Links policy:
+The simplest way is to turn on the **Standard** (or **Strict**) preset security policy for all recipients in the [Microsoft Defender portal](https://security.microsoft.com/presetSecurityPolicies) under **Email & collaboration** > **Policies & rules** > **Threat policies** > **Preset security policies**.
+
+To create a custom Safe Links policy instead:
 
 1. Navigate to Microsoft 365 admin center [https://admin.microsoft.com](https://admin.microsoft.com).
 2. Under **Email & collaboration** select **Policies & rules**

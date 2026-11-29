@@ -4,13 +4,13 @@
         Checks that every accepted domain has a DMARC policy of quarantine or reject with aggregate and forensic reporting.
 
     .DESCRIPTION
-        Looks up the DMARC record that applies to each accepted domain, falling back to the organisational domain when the domain has no valid record, including a malformed record. Passes when the applied policy is quarantine or reject, covers 100 percent of mail and defines mailto addresses for aggregate (rua) and forensic (ruf) reports.
+        Looks up the DMARC record that applies to each accepted domain, falling back to the organisational domain when the domain has no valid record, including a malformed record. Passes when the applied policy is quarantine or reject, covers 100 percent of mail and defines a mailto address for aggregate (rua) reports. Forensic (ruf) reports are optional in CIS v8.
         CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.10, L1)
 
     .EXAMPLE
         Test-MtCisDmarcRecordsPublished
 
-        Returns true if all accepted domains have an enforcing DMARC policy with reporting addresses.
+        Returns true if all accepted domains have an enforcing DMARC policy with an aggregate reporting address.
 
     .LINK
         https://maester.dev/docs/tests/CIS.M365.2.1.10
@@ -71,7 +71,7 @@
             'Policy is quarantine or reject' = $policy -in @('quarantine', 'reject')
             'Applies to 100 percent' = $null -eq $dmarc -or $dmarc.percentage -eq 100 -or $null -eq $dmarc.percentage
             'Aggregate reports (rua)' = @($dmarc.reportAggregate | Where-Object { $_.mailAddress }).Count -gt 0
-            'Forensic reports (ruf)' = @($dmarc.reportForensic | Where-Object { $_.mailAddress }).Count -gt 0
+            # CIS v8 dropped forensic (ruf) reports from the audit: the tag is optional.
         }
         $failedChecks = @($checks.GetEnumerator() | Where-Object { -not $_.Value } | ForEach-Object { $_.Key })
         [pscustomobject]@{
@@ -91,7 +91,7 @@
     }
     $testResult = $failed.Count -eq 0
 
-    $passText = 'All accepted domains have an enforcing DMARC policy with reporting addresses.'
+    $passText = 'All accepted domains have an enforcing DMARC policy with an aggregate reporting address.'
     $failText = "$($failed.Count) domain(s) do not have a compliant DMARC policy."
 
     $resultMd = "| Domain | Applied policy | Record found at | Failed checks | Result |`n"
