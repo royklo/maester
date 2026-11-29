@@ -10,6 +10,8 @@ Attackers commonly use custom applications to trick users into granting them acc
 
 If user consent is disabled, previous consent grants will still be honored but all future consent operations must be performed by an administrator. Tenant-wide admin consent can be requested by users through an integrated administrator consent request workflow or through organizational support processes
 
+The check fails when any permission grant policy assigned to users lets them consent for themselves (its ID starts with `ManagePermissionGrantsForSelf.`). That includes **Let Microsoft manage your consent settings** (`microsoft-user-default-recommended`), the default for new tenants: CIS v8 asks for **Do not allow user consent**. Policies for Teams resource-specific consent (`ManagePermissionGrantsForOwnedResource.`) are listed but not evaluated.
+
 #### Remediation action
 
 1. Navigate to [Microsoft 365 Entra admin center](https://entra.microsoft.com).
@@ -22,7 +24,7 @@ If user consent is disabled, previous consent grants will still be honored but a
 
 * [Microsoft 365 Entra admin center](https://entra.microsoft.com)
 * [Configure how users consent to applications](https://learn.microsoft.com/entra/identity/enterprise-apps/configure-user-consent?pivots=portal)
-* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - Page 239](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 5.1.5.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

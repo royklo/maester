@@ -4,7 +4,10 @@
         Checks if user consent to applications is disallowed.
 
     .DESCRIPTION
-        Users should not be allowed to consent to applications.
+        Users should not be allowed to consent to applications. Fails when any permission grant policy assigned to the
+        default user role starts with ManagePermissionGrantsForSelf., which includes the Microsoft-managed default
+        (microsoft-user-default-recommended). Policies for resource-specific consent (ManagePermissionGrantsForOwnedResource.)
+        are not evaluated.
         CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.1.5.1, L2)
 
     .EXAMPLE
@@ -39,26 +42,28 @@
     $settings = (Invoke-MtGraphRequest -RelativeUri "policies/authorizationPolicy").defaultUserRolePermissions
 
     Write-Verbose 'Executing checks'
-    $testResult = $settings.permissionGrantPoliciesAssigned -notcontains "ManagePermissionGrantsForSelf.microsoft-user-default-low" -and $settings.permissionGrantPoliciesAssigned -notcontains "ManagePermissionGrantsForSelf.microsoft-user-default-legacy"
+    # CIS v8: no permission grant policy that lets users consent for themselves (ManagePermissionGrantsForSelf.*),
+    # including microsoft-user-default-recommended ('Let Microsoft manage your consent settings'). Entries that start with
+    # ManagePermissionGrantsForOwnedResource. control Teams resource-specific consent and are not evaluated.
+    $assigned = @($settings.permissionGrantPoliciesAssigned | Where-Object { $_ })
+    $userConsentPolicies = @($assigned | Where-Object { $_ -like 'ManagePermissionGrantsForSelf.*' })
+    $testResult = $userConsentPolicies.Count -eq 0
 
     if ($testResult) {
-        $testResultMarkdown = "Well done. Your tenant settings comply with CIS recommendations.`n`n%TestResult%"
-    }
-    else {
-        $testResultMarkdown = "Your tenant settings do not comply with CIS recommendations.`n`n%TestResult%"
+        $testResultMarkdown = "Well done. Users cannot consent to applications on their own behalf.`n`n%TestResult%"
+    } else {
+        $testResultMarkdown = "Users can consent to applications on their own behalf.`n`n%TestResult%"
     }
 
-    $resultMd = "| Setting | Result |`n"
+    $resultMd = "| Permission grant policy assigned to users | Result |`n"
     $resultMd += "| --- | --- |`n"
-
-    if ($testResult) {
-        $checkResult = '✅ Pass'
+    foreach ($policyId in $assigned) {
+        $rowResult = if ($policyId -like 'ManagePermissionGrantsForSelf.*') { '❌ Fail' } else { 'Not evaluated (resource-specific consent)' }
+        $resultMd += "| $policyId | $rowResult |`n"
     }
-    else {
-        $checkResult = '❌ Fail'
+    if ($assigned.Count -eq 0) {
+        $resultMd += "| None | ✅ Pass |`n"
     }
-
-    $resultMd += "| User consent for applications | $checkResult |`n"
 
     $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $resultMd
 
