@@ -103,6 +103,23 @@
             @(Get-MtCisConditionalAccessScopeProblem -Policy $policy) | Should -HaveCount 0
         }
 
+        It 'Reports excluded applications of an all-apps policy with -ApplicationExclusion Fail' {
+            $policy = New-TestPolicy @{ users = @{ includeUsers = @('All') }; applications = @{ includeApplications = @('All'); excludeApplications = @('00000002-0000-0ff1-ce00-000000000000') } }
+            $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -ApplicationExclusion Fail)
+            $problems | Should -HaveCount 1
+            $problems[0] | Should -BeLike '*00000002-0000-0ff1-ce00-000000000000*'
+        }
+
+        It 'Reports an application filter in exclude mode with -ApplicationExclusion Fail' {
+            $policy = New-TestPolicy @{ users = @{ includeUsers = @('All') }; applications = @{ includeApplications = @('All'); applicationFilter = @{ mode = 'exclude'; rule = 'CustomSecurityAttribute.Tier -eq "Low"' } } }
+            @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -ApplicationExclusion Fail) | Should -HaveCount 1
+        }
+
+        It 'Does not report an application filter in include mode' {
+            $policy = New-TestPolicy @{ users = @{ includeUsers = @('All') }; applications = @{ includeApplications = @('All'); applicationFilter = @{ mode = 'include'; rule = 'CustomSecurityAttribute.Tier -eq "High"' } } }
+            @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -ApplicationExclusion Fail) | Should -HaveCount 0
+        }
+
         It 'Reports a targeted application that the policy excludes' {
             $policy = New-TestPolicy @{ users = @{ includeUsers = @('All') }; applications = @{ includeApplications = @('Office365'); excludeApplications = @('Office365') } }
             @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Applications 'Office365') | Should -HaveCount 1

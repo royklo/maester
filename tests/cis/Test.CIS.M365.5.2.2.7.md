@@ -4,7 +4,7 @@ Microsoft Entra ID Protection scores each sign-in on how likely it is that someo
 
 The policy needs Microsoft Entra ID P2 licences. Both medium and high must be selected. A policy that blocks access at those levels is stricter and is accepted.
 
-User and group exclusions are not evaluated by this test. Application exclusions are also not evaluated when the policy targets all apps; verify exclusions are documented and reviewed annually. A condition that narrows the policy is reported unless the check is about that condition.
+CIS v8 asks for all resources with no exclusions, so a policy that excludes an application fails. An application filter in exclude mode counts as an exclusion too (CIS does not mention filters; this follows the same intent). User and group exclusions are not evaluated: the result lists them so you can check that they are documented and reviewed annually. An excluded role fails, except the Directory Synchronization Accounts roles. A condition that narrows the policy is reported unless the check is about that condition.
 
 #### Remediation action
 

@@ -4,6 +4,9 @@
         . "$PSScriptRoot/../helpers/Use-MtModuleFunction.ps1"
         Use-MtModuleFunction -Name @(
             'Test-MtCisGeographicAccessControl',
+            'Test-MtCisBlockLegacyAuthentication',
+            'Test-MtCisSignInRiskPolicy',
+            'Test-MtCisBlockAuthenticationTransfer',
             'Test-MtCisTokenProtection',
             'Test-MtCisMfaForAdminRole',
             'Test-MtCisMfaForEveryUser',
@@ -30,6 +33,8 @@
                 [string[]] $Platforms = @(),
                 [string[]] $ClientAppTypes = @(),
                 [string[]] $SignInRiskLevels = @(),
+                [string[]] $TransferMethods = @(),
+                [string] $ApplicationFilterMode,
                 [ValidateSet('AND', 'OR')]
                 [string] $GrantOperator = 'OR'
             )
@@ -55,6 +60,7 @@
                         includeApplications = $IncludeApplications
                         includeUserActions = $IncludeUserActions
                         excludeApplications = $ExcludeApplications
+                        applicationFilter = if ($ApplicationFilterMode) { [PSCustomObject]@{ mode = $ApplicationFilterMode; rule = 'device.displayName -eq "x"' } } else { $null }
                     }
                     locations = [PSCustomObject]@{
                         includeLocations = $IncludeLocations
@@ -68,7 +74,7 @@
                     userRiskLevels = @()
                     signInRiskLevels = $SignInRiskLevels
                     insiderRiskLevels = @()
-                    authenticationFlows = [PSCustomObject]@{ transferMethods = @() }
+                    authenticationFlows = [PSCustomObject]@{ transferMethods = $TransferMethods }
                     devices = [PSCustomObject]@{ deviceFilter = [PSCustomObject]@{ rule = $null } }
                 }
                 grantControls = [PSCustomObject]@{
@@ -131,11 +137,90 @@
             Test-MtCisGeographicAccessControl | Should -BeTrue
         }
 
+        It 'passes for investigation when the permitted location is a country' {
+            $script:policy = New-TestPolicy -IncludeLocations @('All') -ExcludeLocations @('country-location') -BuiltInControls @('block')
+
+            Test-MtCisGeographicAccessControl | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
+        }
+
+        It 'passes without investigation when only trusted locations are permitted' {
+            $script:policy = New-TestPolicy -IncludeLocations @('All') -ExcludeLocations @('AllTrusted') -BuiltInControls @('block')
+
+            Test-MtCisGeographicAccessControl | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate }
+        }
+
+        It 'fails a policy that includes only AllTrusted' {
+            $script:policy = New-TestPolicy -IncludeLocations @('AllTrusted') -ExcludeLocations @('trusted-location') -BuiltInControls @('block')
+
+            Test-MtCisGeographicAccessControl | Should -BeFalse
+        }
+
+        It 'fails a policy that excludes an application' {
+            $script:policy = New-TestPolicy -IncludeLocations @('All') -ExcludeLocations @('AllTrusted') -ExcludeApplications @('application-id') -BuiltInControls @('block')
+
+            Test-MtCisGeographicAccessControl | Should -BeFalse
+        }
+
         It 'fails a block policy that includes a trusted IP location' {
             $script:namedLocations += [PSCustomObject]@{ '@odata.type' = '#microsoft.graph.ipNamedLocation'; id = 'trusted-ip'; isTrusted = $true }
             $script:policy = New-TestPolicy -IncludeLocations @('trusted-ip') -ExcludeLocations @('trusted-location') -BuiltInControls @('block')
 
             Test-MtCisGeographicAccessControl | Should -BeFalse
+        }
+    }
+
+    Context 'CIS v8 Conditional Access checks without resource exclusions' {
+        It 'CIS.M365.5.2.2.3 passes a legacy authentication block without exclusions' {
+            $script:policy = New-TestPolicy -ClientAppTypes @('exchangeActiveSync', 'other') -BuiltInControls @('block')
+
+            Test-MtCisBlockLegacyAuthentication | Should -BeTrue
+        }
+
+        It 'CIS.M365.5.2.2.3 fails when an application is excluded' {
+            $script:policy = New-TestPolicy -ClientAppTypes @('exchangeActiveSync', 'other') -ExcludeApplications @('application-id') -BuiltInControls @('block')
+
+            Test-MtCisBlockLegacyAuthentication | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*excludes applications: application-id*' }
+        }
+
+        It 'CIS.M365.5.2.2.3 fails when an application filter excludes applications (ipa extrapolation; CIS v8 does not mention filters)' {
+            $script:policy = New-TestPolicy -ClientAppTypes @('exchangeActiveSync', 'other') -ApplicationFilterMode 'exclude' -BuiltInControls @('block')
+
+            Test-MtCisBlockLegacyAuthentication | Should -BeFalse
+        }
+
+        It 'CIS.M365.5.2.2.3 passes when an application filter includes applications' {
+            $script:policy = New-TestPolicy -ClientAppTypes @('exchangeActiveSync', 'other') -ApplicationFilterMode 'include' -BuiltInControls @('block')
+
+            Test-MtCisBlockLegacyAuthentication | Should -BeTrue
+        }
+
+        It 'CIS.M365.5.2.2.7 fails when an application is excluded' {
+            $script:policy = New-TestPolicy -SignInRiskLevels @('medium', 'high') -ExcludeApplications @('application-id') -BuiltInControls @('block')
+
+            Test-MtCisSignInRiskPolicy | Should -BeFalse
+        }
+
+        It 'CIS.M365.5.2.2.7 passes a block for medium and high sign-in risk' {
+            $script:policy = New-TestPolicy -SignInRiskLevels @('medium', 'high') -BuiltInControls @('block')
+
+            Test-MtCisSignInRiskPolicy | Should -BeTrue
+        }
+
+        It 'CIS.M365.5.2.2.17 fails when an application is excluded' {
+            $script:policy = New-TestPolicy -TransferMethods @('authenticationTransfer') -ExcludeApplications @('application-id') -BuiltInControls @('block')
+
+            Test-MtCisBlockAuthenticationTransfer | Should -BeFalse
+        }
+
+        It 'CIS.M365.5.2.2.17 passes a block without exclusions and lists excluded users' {
+            $script:policy = New-TestPolicy -TransferMethods @('authenticationTransfer') -BuiltInControls @('block')
+            $script:policy.conditions.users.excludeUsers = @('break-glass-id')
+
+            Test-MtCisBlockAuthenticationTransfer | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*users: break-glass-id*' }
         }
     }
 

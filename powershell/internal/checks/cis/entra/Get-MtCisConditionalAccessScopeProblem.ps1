@@ -5,8 +5,8 @@
 
     .DESCRIPTION
         Reads who the policy includes, which applications it targets and which conditions narrow it. User and group
-        exclusions, and application exclusions for all-app policies, are not evaluated. A narrowing condition is
-        reported unless the check is about that condition.
+        exclusions are not evaluated. Application exclusions for all-app policies are evaluated only with
+        -ApplicationExclusion Fail. A narrowing condition is reported unless the check is about that condition.
 
     .PARAMETER Policy
         A Conditional Access policy as returned by Get-MtConditionalAccessPolicy.
@@ -19,6 +19,10 @@
 
     .PARAMETER TargetedCondition
         Narrowing conditions that the check itself is about. These are not reported.
+
+    .PARAMETER ApplicationExclusion
+        Ignore (default) leaves application exclusions of an all-app policy to the check. Fail reports them, including an
+        application filter in exclude mode, for the checks where CIS asks for all resources with no exclusions.
 
     .EXAMPLE
         Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers
@@ -40,7 +44,10 @@
         [string[]] $Applications = @('All'),
 
         [ValidateSet('Platforms', 'Locations', 'DeviceFilter', 'ClientAppTypes', 'UserRiskLevels', 'SignInRiskLevels', 'InsiderRiskLevels', 'AuthenticationFlows')]
-        [string[]] $TargetedCondition = @()
+        [string[]] $TargetedCondition = @(),
+
+        [ValidateSet('Ignore', 'Fail')]
+        [string] $ApplicationExclusion = 'Ignore'
     )
 
     # The two roles that Test-MtCaExclusionForDirectorySyncAccount expects a policy to exclude.
@@ -69,6 +76,10 @@
     $excludedApps = @($appScope.excludeApplications | Where-Object { $_ })
     if ($Applications -contains 'All') {
         if ($includedApps -notcontains 'All') { $problems.Add('not all cloud apps are included') }
+        if ($ApplicationExclusion -eq 'Fail') {
+            $excludedResources = @(Get-MtCisConditionalAccessExcludedApplication -Policy $Policy)
+            if ($excludedResources.Count -gt 0) { $problems.Add("excludes applications: $($excludedResources -join ', ')") }
+        }
     } else {
         $covered = @($includedApps + $includedActions)
         $notTargeted = @($Applications | Where-Object { $covered -notcontains $_ })
