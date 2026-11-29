@@ -8,7 +8,8 @@
         conditions.users.includeRoles. Every holder of a custom or scoped role must be included through includeUsers (by
         ID, or All) or includeGroups: a group that holds the role is included by its own ID, and a user is also covered
         as a direct or transitive member of an included group. When the members of an included group cannot be read, a
-        user that is not covered otherwise is returned under Unverified instead of Problems.
+        user that is not covered otherwise is returned under Unverified instead of Problems. An included group that is not
+        found (deleted, or a partner group) has no members.
 
     .PARAMETER Policy
         A Conditional Access policy as returned by Get-MtConditionalAccessPolicy.
@@ -58,6 +59,12 @@
                     try {
                         $groupMembers[$groupId] = @(Invoke-MtGraphRequest -RelativeUri "groups/$groupId/transitiveMembers" -ApiVersion v1.0 -Select id -ErrorAction Stop | ForEach-Object { [string]$_.id })
                     } catch {
+                        # A group that no longer exists (or a partner group assigned through GDAP) includes nobody.
+                        if (Test-MtGraphNotFoundError -ErrorRecord $_) {
+                            Write-Verbose "Group $groupId was not found; it includes no role holder."
+                            $groupMembers[$groupId] = @()
+                            continue
+                        }
                         Write-Verbose "Could not read the members of group $($groupId): $($_.Exception.Message)"
                         $groupMembers[$groupId] = $null
                         if (-not $unreadableGroups.Contains($groupId)) { $unreadableGroups.Add($groupId) }

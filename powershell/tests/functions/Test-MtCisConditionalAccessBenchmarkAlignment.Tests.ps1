@@ -591,6 +591,14 @@
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
         }
 
+        It 'fails when the custom role holder is only in an included group that no longer exists' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -like 'groups/*' } { throw 'Request_ResourceNotFound: Resource ''deleted-group'' does not exist.' }
+            $script:policy = New-TestPolicy -IncludeUsers @() -IncludeGroups @('deleted-group') -IncludeRoles $script:adminRoleIds -SignInFrequency $script:fourHours -PersistentBrowserMode 'never'
+
+            Test-MtCisAdminSignInFrequency | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate -and $Result -like '*role holders not included: custom@contoso.com*' }
+        }
+
         It 'fails when browser sessions stay persistent' {
             $script:policy = New-TestPolicy -IncludeUsers @('custom-admin') -IncludeRoles $script:adminRoleIds -SignInFrequency $script:fourHours -PersistentBrowserMode 'always'
 
