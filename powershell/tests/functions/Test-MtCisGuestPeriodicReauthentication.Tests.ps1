@@ -44,6 +44,20 @@
         Test-MtCisGuestPeriodicReauthentication | Should -BeFalse
     }
 
+    It 'fails the three guest types when only selected external tenants are included' {
+        $users = @{ includeUsers = @(); includeGuestsOrExternalUsers = @{ guestOrExternalUserTypes = 'internalGuest,b2bCollaborationGuest,otherExternalUser'; externalTenants = @{ membershipKind = 'enumerated'; members = @('tenant-id') } } }
+        $script:policy = New-GuestPolicy -Users $users
+        Test-MtCisGuestPeriodicReauthentication | Should -BeFalse
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*Includes all guest and external user types*' }
+    }
+
+    It 'fails a policy for all users that excludes guests and external users' {
+        $users = @{ includeUsers = @('All'); excludeUsers = @('GuestsOrExternalUsers') }
+        $script:policy = New-GuestPolicy -Users $users
+        Test-MtCisGuestPeriodicReauthentication | Should -BeFalse
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*Excludes no guest or external user type*' }
+    }
+
     It 'fails a policy for all users that excludes guest types' {
         $users = @{ includeUsers = @('All'); excludeGuestsOrExternalUsers = @{ guestOrExternalUserTypes = 'b2bCollaborationGuest'; externalTenants = @{ membershipKind = 'all' } } }
         $script:policy = New-GuestPolicy -Users $users

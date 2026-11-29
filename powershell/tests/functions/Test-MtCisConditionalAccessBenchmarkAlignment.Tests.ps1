@@ -270,6 +270,13 @@
             Test-MtCisUserRiskPolicy | Should -BeFalse
         }
 
+        It 'fails risk remediation that is combined with password change or MFA' {
+            $script:policy = New-TestPolicy -UserRiskLevels @('high') -BuiltInControls @('riskRemediation', 'passwordChange') -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000002' -GrantOperator AND -SignInFrequency $script:everyTime
+
+            Test-MtCisUserRiskPolicy | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*No password change or MFA control*' }
+        }
+
         It 'fails a custom authentication strength' {
             $script:policy = New-TestPolicy -UserRiskLevels @('high') -BuiltInControls @('riskRemediation') -IncludeAuthenticationStrength -AuthenticationStrengthId 'custom-strength' -GrantOperator AND -SignInFrequency $script:everyTime
 
@@ -381,6 +388,13 @@
             $script:policy = New-TestPolicy -AllowedCombinations @('fido2', 'microsoftAuthenticatorPush,password')
 
             Test-MtCisPhishingResistantMfaForEveryUser | Should -BeFalse
+        }
+
+        It 'fails a strength without allowed combinations' {
+            $script:policy = New-TestPolicy -IncludeAuthenticationStrength
+
+            Test-MtCisPhishingResistantMfaForEveryUser | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*Phishing-resistant methods only*' }
         }
 
         It 'fails when not all users are included' {
@@ -575,6 +589,13 @@
 
             Test-MtCisAdminSignInFrequency | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
+        }
+
+        It 'fails when browser sessions stay persistent' {
+            $script:policy = New-TestPolicy -IncludeUsers @('custom-admin') -IncludeRoles $script:adminRoleIds -SignInFrequency $script:fourHours -PersistentBrowserMode 'always'
+
+            Test-MtCisAdminSignInFrequency | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*Persistent browser disabled*' }
         }
 
         It 'fails 5 hours' {

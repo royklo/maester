@@ -69,6 +69,12 @@
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
     }
 
+    It 'asks for investigation when a preset applies to all recipients except a group' {
+        $script:presetRules = @([pscustomobject]@{ Identity = 'Standard Preset Security Policy'; State = 'Enabled'; ExceptIfSentToMemberOf = @('vip@contoso.com') })
+        Test-MtCisSafeLink | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate -and $Result -like '*Limited by ExceptIfSentToMemberOf*' }
+    }
+
     It 'fails a custom policy that rewrites no URLs' {
         $script:policies = @(New-SafeLinksPolicy -Name 'NoRewrite' -Override @{ DisableUrlRewrite = $true })
         $script:customRules = @([pscustomobject]@{ Name = 'Rule'; SafeLinksPolicy = 'NoRewrite'; State = 'Enabled'; Priority = 0 })
