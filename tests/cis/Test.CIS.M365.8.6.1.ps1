@@ -4,7 +4,9 @@
     Ensure users can report security concerns in Teams
 
     .DESCRIPTION
-    Ensures users can report security concerns in Teams, with reports directed only to an internal destination.
+    Ensures users can report security concerns in Teams, and that reported Teams items go only to the organisation's
+    reporting mailbox (CIS v8: ReportChatMessageEnabled False, ReportChatMessageToCustomizedAddressEnabled True and a
+    reporting mailbox in ReportChatMessageAddresses). The Outlook reporting addresses are shown for information only.
     CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.6.1, E5 L1)
 
     .EXAMPLE
@@ -39,75 +41,35 @@
 
     Write-Verbose 'Test-MtCisTeamsReportSecurityConcerns: Checking if users can report security concerns in Teams to internal destination'
 
-    $return = $true
     $MicrosoftTeamsCheck = Get-CsTeamsMessagingPolicy -Identity Global | Select-Object AllowSecurityEndUserReporting
-    $MicrosoftReportPolicy = Get-ReportSubmissionPolicy | Select-Object ReportJunkToCustomizedAddress, ReportNotJunkToCustomizedAddress, ReportPhishToCustomizedAddress, ReportJunkAddresses, ReportNotJunkAddresses, ReportPhishAddresses, ReportChatMessageEnabled, ReportChatMessageToCustomizedAddressEnabled
+    $MicrosoftReportPolicy = Get-ReportSubmissionPolicy | Select-Object ReportChatMessageEnabled, ReportChatMessageToCustomizedAddressEnabled, ReportChatMessageAddresses, ReportJunkAddresses, ReportNotJunkAddresses, ReportPhishAddresses
+
+    $chatAddresses = @($MicrosoftReportPolicy.ReportChatMessageAddresses | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+    $checks = [ordered]@{
+        'AllowSecurityEndUserReporting'                = @{ Value = $MicrosoftTeamsCheck.AllowSecurityEndUserReporting; Pass = $MicrosoftTeamsCheck.AllowSecurityEndUserReporting -ne $false }
+        'ReportChatMessageEnabled'                     = @{ Value = $MicrosoftReportPolicy.ReportChatMessageEnabled; Pass = $MicrosoftReportPolicy.ReportChatMessageEnabled -ne $true }
+        'ReportChatMessageToCustomizedAddressEnabled'  = @{ Value = $MicrosoftReportPolicy.ReportChatMessageToCustomizedAddressEnabled; Pass = $MicrosoftReportPolicy.ReportChatMessageToCustomizedAddressEnabled -eq $true }
+        'ReportChatMessageAddresses'                   = @{ Value = $(if ($chatAddresses.Count -gt 0) { $chatAddresses -join ', ' } else { 'NULL' }); Pass = $chatAddresses.Count -gt 0 }
+    }
+    $return = @($checks.Values | Where-Object { -not $_.Pass }).Count -eq 0
 
     $passResult = '✅ Pass'
     $failResult = '❌ Fail'
-
     $result = "| Policy | Value | Status |`n"
     $result += "| --- | --- | --- |`n"
-
-    if ($MicrosoftTeamsCheck.AllowSecurityEndUserReporting -eq $false) {
-        $result += "| AllowSecurityEndUserReporting | $($MicrosoftTeamsCheck.AllowSecurityEndUserReporting) | $failResult |`n"
-        $return = $false
-    } else {
-        $result += "| AllowSecurityEndUserReporting | $($MicrosoftTeamsCheck.AllowSecurityEndUserReporting) | $passResult |`n"
+    foreach ($check in $checks.GetEnumerator()) {
+        $result += "| $($check.Key) | $($check.Value.Value) | $(if ($check.Value.Pass) { $passResult } else { $failResult }) |`n"
     }
-    if ($MicrosoftReportPolicy.ReportJunkToCustomizedAddress -eq $false) {
-        $result += "| ReportJunkToCustomizedAddress | $($MicrosoftReportPolicy.ReportJunkToCustomizedAddress) | $failResult |`n"
-        $return = $false
-    } else {
-        $result += "| ReportJunkToCustomizedAddress | $($MicrosoftReportPolicy.ReportJunkToCustomizedAddress) | $passResult |`n"
+    # CIS v8 no longer audits the Outlook reporting addresses here; they are shown for information.
+    foreach ($name in 'ReportJunkAddresses', 'ReportNotJunkAddresses', 'ReportPhishAddresses') {
+        $value = @($MicrosoftReportPolicy.$name | Where-Object { $_ }) -join ', '
+        $result += "| $name | $(if ($value) { $value } else { 'NULL' }) | Information |`n"
     }
 
-    if ($MicrosoftReportPolicy.ReportNotJunkToCustomizedAddress -eq $false) {
-        $result += "| ReportNotJunkToCustomizedAddress | $($MicrosoftReportPolicy.ReportNotJunkToCustomizedAddress) | $failResult |`n"
-        $return = $false
-    } else {
-        $result += "| ReportNotJunkToCustomizedAddress | $($MicrosoftReportPolicy.ReportNotJunkToCustomizedAddress) | $passResult |`n"
-    }
-    if ($MicrosoftReportPolicy.ReportPhishToCustomizedAddress -eq $false) {
-        $result += "| ReportPhishToCustomizedAddress | $($MicrosoftReportPolicy.ReportPhishToCustomizedAddress) | $failResult |`n"
-        $return = $false
-    } else {
-        $result += "| ReportPhishToCustomizedAddress | $($MicrosoftReportPolicy.ReportPhishToCustomizedAddress) | $passResult |`n"
-    }
-    if ([string]::IsNullOrEmpty($MicrosoftReportPolicy.ReportJunkAddresses)) {
-        $result += "| ReportJunkAddresses | NULL | $failResult |`n"
-        $return = $false
-    } else {
-        $result += "| ReportJunkAddresses | $($MicrosoftReportPolicy.ReportJunkAddresses) | $passResult |`n"
-    }
-    if ([string]::IsNullOrEmpty($MicrosoftReportPolicy.ReportNotJunkAddresses)) {
-        $result += "| ReportNotJunkAddresses | NULL | $failResult |`n"
-        $return = $false
-    } else {
-        $result += "| ReportNotJunkAddresses | $($MicrosoftReportPolicy.ReportNotJunkAddresses) | $passResult |`n"
-    }
-    if ([string]::IsNullOrEmpty($MicrosoftReportPolicy.ReportPhishAddresses)) {
-        $result += "| ReportPhishAddresses | NULL | $failResult |`n"
-        $return = $false
-    } else {
-        $result += "| ReportPhishAddresses | $($MicrosoftReportPolicy.ReportPhishAddresses) | $passResult |`n"
-    }
-    if ($MicrosoftReportPolicy.ReportChatMessageEnabled -eq $true) {
-        $result += "| ReportChatMessageEnabled | $($MicrosoftReportPolicy.ReportChatMessageEnabled) | $failResult |`n"
-        $return = $false
-    } else {
-        $result += "| ReportChatMessageEnabled | $($MicrosoftReportPolicy.ReportChatMessageEnabled) | $passResult |`n"
-    }
-    if ($MicrosoftReportPolicy.ReportChatMessageToCustomizedAddressEnabled -eq $false) {
-        $result += "| ReportChatMessageToCustomizedAddressEnabled | $($MicrosoftReportPolicy.ReportChatMessageToCustomizedAddressEnabled) | $failResult |`n"
-        $return = $false
-    } else {
-        $result += "| ReportChatMessageToCustomizedAddressEnabled | $($MicrosoftReportPolicy.ReportChatMessageToCustomizedAddressEnabled) | $passResult |`n"
-    }
     if ($return) {
-        $testResultMarkdown = "Well done. All report submission policies are configured properly.`n`n%TestResult%"
+        $testResultMarkdown = "Well done. Users can report security concerns in Teams, and reported items go only to the reporting mailbox.`n`n%TestResult%"
     } else {
-        $testResultMarkdown = "All or specific report submission policies are missing proper configuration.`n`n%TestResult%"
+        $testResultMarkdown = "Users cannot report security concerns in Teams, or reported Teams items are not sent only to a reporting mailbox.`n`n%TestResult%"
     }
 
     $testResultMarkdown = $testResultMarkdown -replace '%TestResult%', $result

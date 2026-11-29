@@ -1,10 +1,12 @@
 8.6.1 (L1) Ensure users can report security concerns in Teams
 
-User reporting settings allow a user to report a message as malicious for further analysis. This recommendation is composed of 3 different settings and all be configured to pass:
+Users can report a suspicious Teams message, call or meeting for analysis. Three settings must all be in place:
 
-* **In the Teams admin center:** On by default and controls whether users are able to report messages from Teams. When this setting is turned off, users can't report messages within Teams, so the corresponding setting in the Microsoft 365 Defender portal is irrelevant.
-* **In the Microsoft 365 Defender portal:** On by default for new tenants. Existing tenants need to enable it. If user reporting of messages is turned on in the Teams admin center, it also needs to be turned on the Defender portal for user reported messages to show up correctly on the User reported tab on the Submissions page.
-* **Defender - Report message destinations:** This applies to more than just Microsoft Teams and allows for an organization to keep their reports contained. Due to how the parameters are configured on the backend it is included in this assessment as a requirement.
+* **Teams admin center:** **Report a security concern** is **On** (the default), so users can report items in Teams.
+* **Microsoft Defender portal, Teams user reported settings:** **Monitor reported items in Microsoft Teams** is checked. It is on by default in new tenants; existing tenants need to turn it on.
+* **Reported item destinations:** **Send the reported items to** is **My reporting mailbox only**, with the organisation's monitored reporting mailbox selected. In PowerShell that is `ReportChatMessageEnabled` False, `ReportChatMessageToCustomizedAddressEnabled` True and a mailbox in `ReportChatMessageAddresses`.
+
+CIS v8 audits only these Teams settings. The Outlook reporting addresses (`ReportJunkAddresses`, `ReportNotJunkAddresses`, `ReportPhishAddresses`) that CIS v7 also checked are shown in the result for information.
 
 #### Rationale
 
@@ -28,10 +30,9 @@ Due to this the security staff responsible for reviewing and acting on these rep
 3. Select **Messaging** to open the **messaging settings** section.
 4. Set **Report a security concern** to **On**.
 5. Next, navigate to [Microsoft 365 Defender](https://security.microsoft.com).
-6. Click on **Settings** > **Email & collaboration** > **User reported settings**.
-7. Scroll to **Microsoft Teams**.
-8. Check **Monitor reported messages in Microsoft Teams** and **Save**.
-9. Set **Send reported messages to:** to **My reporting mailbox only** with reports configured to be sent to authorized staff.
+6. Go to **Settings** > **Email & collaboration** > **Teams user reported settings**.
+7. Under **Microsoft Teams**, check **Monitor reported items in Microsoft Teams**.
+8. Under **Reported item destinations**, set **Send the reported items to** to **My reporting mailbox only** and select the organisation's monitored reporting mailbox, then **Save**.
 
 ##### PowerShell
 
@@ -49,18 +50,11 @@ Set-CsTeamsMessagingPolicy -Identity Global -AllowSecurityEndUserReporting $true
 $usersub = "userreportedmessages@fabrikam.com" # Change this.
 $params = @{
     Identity = "DefaultReportSubmissionPolicy"
-    EnableReportToMicrosoft = $false
     ReportChatMessageEnabled = $false
     ReportChatMessageToCustomizedAddressEnabled = $true
-    ReportJunkToCustomizedAddress = $true
-    ReportNotJunkToCustomizedAddress = $true
-    ReportPhishToCustomizedAddress = $true
-    ReportJunkAddresses = $usersub
-    ReportNotJunkAddresses = $usersub
-    ReportPhishAddresses = $usersub
+    ReportChatMessageAddresses = $usersub
 }
 Set-ReportSubmissionPolicy @params
-New-ReportSubmissionRule -Name DefaultReportSubmissionRule -ReportSubmissionPolicy DefaultReportSubmissionPolicy -SentTo $usersub
 
 ```
 
@@ -69,7 +63,7 @@ New-ReportSubmissionRule -Name DefaultReportSubmissionRule -ReportSubmissionPoli
 * [Microsoft Teams Admin Center](https://admin.teams.microsoft.com)
 * [Microsoft 365 Defender](https://security.microsoft.com)
 * [User reported settings in Microsoft Teams](https://learn.microsoft.com/defender-office-365/submissions-teams?view=o365-worldwide)
-* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - Page 554](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 8.6.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%
