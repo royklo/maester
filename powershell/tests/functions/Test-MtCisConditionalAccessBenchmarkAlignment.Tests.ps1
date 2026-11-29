@@ -573,6 +573,8 @@
 
             Test-MtCisAdminSignInFrequency | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate }
+            # Read in pages of 999 IDs (Graph's default page is 100).
+            Should -Invoke Invoke-MtGraphRequest -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $RelativeUri -eq 'groups/admins-group/transitiveMembers' -and $QueryParameters['$top'] -eq '999' -and $Select -contains 'id' }
         }
 
         It 'fails when the custom role holder is not included' {

@@ -57,7 +57,8 @@
             foreach ($groupId in $includeGroups) {
                 if (-not $groupMembers.ContainsKey($groupId)) {
                     try {
-                        $groupMembers[$groupId] = @(Invoke-MtGraphRequest -RelativeUri "groups/$groupId/transitiveMembers" -ApiVersion v1.0 -Select id -ErrorAction Stop | ForEach-Object { [string]$_.id })
+                        # 999 per page (Graph's maximum, default 100): a large included group is read in a tenth of the requests.
+                        $groupMembers[$groupId] = @(Invoke-MtGraphRequest -RelativeUri "groups/$groupId/transitiveMembers" -ApiVersion v1.0 -Select id -QueryParameters @{ '$top' = '999' } -ErrorAction Stop | ForEach-Object { [string]$_.id })
                     } catch {
                         # A group that no longer exists (or a partner group assigned through GDAP) includes nobody.
                         if (Test-MtGraphNotFoundError -ErrorRecord $_) {
