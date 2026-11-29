@@ -12,7 +12,7 @@ Long-lived certificates extend the window of exploitation if a credential is com
 
 #### Impact
 
-Any automated process, pipeline, or script that uploads certificates with a validity period exceeding the configured maximum will be blocked once the policy is enabled, unless an exception is configured. Organizations will need to update certificate issuance workflows to generate certificates with expiration dates within the allowed range and establish rotation processes for certificates approaching expiry.
+Any automated process, pipeline, or script that uploads certificates with a validity period exceeding the configured maximum will be blocked once the policy is enabled, unless an exception is configured. Organizations will need to update certificate issuance workflows to generate certificates with expiration dates within the allowed range and establish rotation processes for certificates approaching expiry. The limit is enforced when a credential is added or changed, so existing certificates keep working until they are replaced. SAML token-signing certificates are key credentials too and must be rotated within the limit. Exclusions, for example through custom security attributes, reduce the impact for applications that cannot meet it.
 
 #### Remediation action
 

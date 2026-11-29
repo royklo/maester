@@ -33,7 +33,7 @@ Set-SPOTenant -DefaultLinkPermission View
 ## Related Links
 
 * [Manage sharing settings for SharePoint and OneDrive in Microsoft 365](https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off#file-and-folder-links)
-* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - Page 493](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 7.2.10](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

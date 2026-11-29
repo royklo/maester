@@ -20,7 +20,7 @@ Mailboxes that are used for support systems such as helpdesk and billing systems
 4. Under Policies select **Anti-phishing** and click **Create**.
 5. Name the policy, continuing and clicking **Next** as needed:
 
-* Add **Groups** and/or **Domains** that contain a majority of the organization.
+* Add **Groups** and/or **Domains** that cover the organization. CIS v8: the policy must not be scoped so narrowly, for example to a single user or a test group, that most users stay unprotected.
 * Set **Phishing email threshold** to **3 - More Aggressive**
 * Check **Enable users to protect** and add up to 350 users.
 * Check **Enable domains to protect** and check **Include domains I own**.
@@ -84,7 +84,7 @@ New-AntiPhishRule -Name $params.Name -AntiPhishPolicy $params.Name -RecipientDom
 * [Microsoft 365 Defender](https://security.microsoft.com)
 * [Anti-phishing protection in cloud organizations](https://learn.microsoft.com/defender-office-365/anti-phishing-protection-about)
 * [Configure anti-phishing policies for all cloud mailboxes](https://learn.microsoft.com/defender-office-365/anti-phishing-policies-eop-configure)
-* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - Page 102](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 2.1.7](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

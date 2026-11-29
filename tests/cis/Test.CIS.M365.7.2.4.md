@@ -32,7 +32,7 @@ Set-SPOTenant -PreventExternalUsersFromResharing $True
 
 * [Manage sharing settings for SharePoint and OneDrive in Microsoft 365](https://learn.microsoft.com/sharepoint/turn-external-sharing-on-or-off#change-the-organization-level-external-sharing-setting)
 * [Overview of external sharing in SharePoint and OneDrive in Microsoft 365](https://learn.microsoft.com/sharepoint/external-sharing-overview)
-* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - Page 474](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 7.2.4](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

@@ -15,7 +15,7 @@ Users will only be able to install approved classes of apps.
 1. Navigate to [Microsoft Teams Admin Center](https://admin.teams.microsoft.com).
 2. Click to expand **Teams apps**, then select **Permission policies**.
 3. Select the **Global (Org-wide default)** policy.
-4. Under **Third-party apps**, set to **Block all apps** (or **Allow specific apps and block all others**).
+4. Under **Third-party apps**, set the dropdown to **Third-party apps not available** (the label CIS v8 uses; earlier **Block all apps**), or allow only specific apps.
 5. Under **Custom apps**, set to **Block all apps** (or **Allow specific apps and block all others**).
 6. Click **Save**.
 
@@ -33,7 +33,7 @@ Set-CsTeamsAppPermissionPolicy -Identity Global -GlobalCatalogAppsType AllowedAp
 * [Microsoft Teams Admin Center](https://admin.teams.microsoft.com).
 * [Manage app permission policies in Microsoft Teams](https://learn.microsoft.com/microsoftteams/teams-app-permission-policies)
 * [Set-CsTeamsAppPermissionPolicy](https://learn.microsoft.com/powershell/module/teams/set-csteamsapppermissionpolicy)
-* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - Page 526](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 8.4.1](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

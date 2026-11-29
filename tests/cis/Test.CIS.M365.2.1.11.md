@@ -75,7 +75,7 @@ New-MalwareFilterRule @Rule
 * [Get-MalwareFilterPolicy](https://learn.microsoft.com/powershell/module/exchangepowershell/get-malwarefilterpolicy?view=exchange-ps)
 * [Configure anti-malware policies for cloud mailboxes](https://learn.microsoft.com/defender-office-365/anti-malware-policies-configure?view=o365-worldwide)
 * [File format reference for Word, Excel, and PowerPoint](https://learn.microsoft.com/office/compatibility/office-file-format-reference)
-* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - Page 121](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 2.1.11](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

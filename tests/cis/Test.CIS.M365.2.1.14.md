@@ -2,6 +2,8 @@ No inbound anti-spam policy in Microsoft Defender for Office 365 lists allowed s
 
 A domain on the allowed list bypasses spam and phishing filtering. Attackers know that and spoof, or compromise, the domains that organisations trust most, such as partners and suppliers. A single allowed domain turns into a path past the filters.
 
+CIS v8 counts every inbound anti-spam policy, whether it is turned on or not. The Standard and Strict preset policies always pass, because their allowed domain lists are empty and cannot be changed.
+
 Use tenant allow/block list entries with an expiry, or fix the root cause of the false positive, instead of allowing a whole domain.
 
 #### Remediation action
