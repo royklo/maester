@@ -10,6 +10,7 @@
             'Test-MtCisUserRiskPolicy',
             'Test-MtCisBlockDeviceCodeFlow',
             'Test-MtCisPeriodicReauthentication',
+            'Test-MtCisAdminSignInFrequency',
             'Test-MtCisTokenProtection',
             'Test-MtCisMfaForAdminRole',
             'Test-MtCisMfaForEveryUser',
@@ -40,13 +41,16 @@
                 [string[]] $UserRiskLevels = @(),
                 [string] $AuthenticationStrengthId = 'strength-id',
                 [object] $SignInFrequency = $null,
+                [string] $PersistentBrowserMode,
+                [string] $AuthenticationStrengthPolicyType = 'custom',
+                [string[]] $IncludeGroups = @(),
                 [string] $ApplicationFilterMode,
                 [ValidateSet('AND', 'OR')]
                 [string] $GrantOperator = 'OR'
             )
 
             $authenticationStrength = if ($AllowedCombinations.Count -gt 0 -or $IncludeAuthenticationStrength) {
-                [PSCustomObject]@{ id = $AuthenticationStrengthId; allowedCombinations = $AllowedCombinations }
+                [PSCustomObject]@{ id = $AuthenticationStrengthId; policyType = $AuthenticationStrengthPolicyType; allowedCombinations = $AllowedCombinations }
             } else {
                 $null
             }
@@ -58,6 +62,7 @@
                     users = [PSCustomObject]@{
                         includeUsers = $IncludeUsers
                         includeRoles = $IncludeRoles
+                        includeGroups = $IncludeGroups
                         excludeUsers = @()
                         excludeGroups = @()
                         excludeRoles = @()
@@ -93,6 +98,7 @@
                 sessionControls = [PSCustomObject]@{
                     secureSignInSession = [PSCustomObject]@{ isEnabled = $true }
                     signInFrequency = $SignInFrequency
+                    persistentBrowser = if ($PersistentBrowserMode) { [PSCustomObject]@{ isEnabled = $true; mode = $PersistentBrowserMode } } else { $null }
                 }
             }
         }
@@ -110,6 +116,14 @@
         Mock -ModuleName Maester Invoke-MtGraphRequest { return $script:namedLocations }
         Mock -ModuleName Maester Get-MtTrustedNamedLocationId { return $script:trustedLocationIds }
         Mock -ModuleName Maester Add-MtTestResultDetail { }
+        # CIS v8 5.2.2.4 and 5.2.2.5: the assigned administrative roles. By default the built-in roles of the v7 list.
+        $script:adminScope = [PSCustomObject]@{
+            RoleIds         = $script:adminRoleIds
+            RoleNames       = @{}
+            Principals      = @()
+            EligibleChecked = $true
+        }
+        Mock -ModuleName Maester Get-MtCisAssignedAdministratorScope { return $script:adminScope }
     }
 
     Context 'CIS.M365.5.2.2.15 geographic exclusions' {
@@ -429,19 +443,101 @@
             Test-MtCisPhishingResistantMfaForAdmin | Should -BeFalse
         }
 
-        It 'fails when an application is excluded' {
+        It 'passes with Investigate when an application is excluded (CIS v8 allows documented exclusions)' {
             $script:policy = New-TestPolicy -IncludeRoles $script:adminRoleIds -ExcludeApplications @('application-id') -AllowedCombinations @('fido2')
 
-            Test-MtCisPhishingResistantMfaForAdmin | Should -BeFalse
+            Test-MtCisPhishingResistantMfaForAdmin | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
-                $Result -like '*application-id*' -and $Result -like '*No excluded applications*'
+                $Investigate -and $Result -like '*application-id*'
             }
+        }
+
+        It 'passes the built-in Phishing-resistant MFA strength' {
+            $script:policy = New-TestPolicy -IncludeRoles $script:adminRoleIds -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000004' -AuthenticationStrengthPolicyType 'builtIn'
+
+            Test-MtCisPhishingResistantMfaForAdmin | Should -BeTrue
+        }
+
+        It 'fails a built-in strength other than Phishing-resistant MFA' {
+            $script:policy = New-TestPolicy -IncludeRoles $script:adminRoleIds -AllowedCombinations @('fido2') -AuthenticationStrengthId '00000000-0000-0000-0000-000000000002' -AuthenticationStrengthPolicyType 'builtIn'
+
+            Test-MtCisPhishingResistantMfaForAdmin | Should -BeFalse
+        }
+
+        It 'fails MFA and a strength combined with OR' {
+            $script:policy = New-TestPolicy -IncludeRoles $script:adminRoleIds -AllowedCombinations @('fido2') -BuiltInControls @('mfa') -GrantOperator OR
+
+            Test-MtCisPhishingResistantMfaForAdmin | Should -BeFalse
+        }
+
+        It 'fails when a built-in role with an assignment is not included' {
+            $script:adminScope.RoleIds = @($script:adminRoleIds) + 'b5a8dcf3-09d5-43a9-a639-8e29ef291470'
+            $script:adminScope.RoleNames = @{ 'b5a8dcf3-09d5-43a9-a639-8e29ef291470' = 'Knowledge Administrator' }
+            $script:policy = New-TestPolicy -IncludeRoles $script:adminRoleIds -AllowedCombinations @('fido2')
+
+            Test-MtCisPhishingResistantMfaForAdmin | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*Knowledge Administrator*' }
         }
 
         It 'fails when no allowed combinations are configured' {
             $script:policy = New-TestPolicy -IncludeRoles $script:adminRoleIds -IncludeAuthenticationStrength
 
             Test-MtCisPhishingResistantMfaForAdmin | Should -BeFalse
+        }
+    }
+
+    Context 'CIS.M365.5.2.2.4 sign-in frequency for assigned administrators' {
+        BeforeEach {
+            $script:fourHours = [PSCustomObject]@{ isEnabled = $true; frequencyInterval = 'timeBased'; type = 'hours'; value = 4 }
+            $script:adminScope.Principals = @([PSCustomObject]@{ Id = 'custom-admin'; Type = '#microsoft.graph.user'; Name = 'custom@contoso.com'; Role = 'Custom role' })
+        }
+
+        It 'passes when the roles and the custom role holder are included' {
+            $script:policy = New-TestPolicy -IncludeUsers @('custom-admin') -IncludeRoles $script:adminRoleIds -SignInFrequency $script:fourHours -PersistentBrowserMode 'never'
+
+            Test-MtCisAdminSignInFrequency | Should -BeTrue
+        }
+
+        It 'passes when the custom role holder is a nested member of an included group' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -like 'groups/*' } { return @([PSCustomObject]@{ id = 'custom-admin' }) }
+            $script:policy = New-TestPolicy -IncludeUsers @() -IncludeGroups @('admins-group') -IncludeRoles $script:adminRoleIds -SignInFrequency $script:fourHours -PersistentBrowserMode 'never'
+
+            Test-MtCisAdminSignInFrequency | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate }
+        }
+
+        It 'fails when the custom role holder is not included' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -like 'groups/*' } { return @([PSCustomObject]@{ id = 'someone-else' }) }
+            $script:policy = New-TestPolicy -IncludeUsers @() -IncludeGroups @('admins-group') -IncludeRoles $script:adminRoleIds -SignInFrequency $script:fourHours -PersistentBrowserMode 'never'
+
+            Test-MtCisAdminSignInFrequency | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*custom@contoso.com*' }
+        }
+
+        It 'asks for investigation when the members of an included group cannot be read' {
+            Mock -ModuleName Maester Invoke-MtGraphRequest -ParameterFilter { $RelativeUri -like 'groups/*' } { throw 'Forbidden' }
+            $script:policy = New-TestPolicy -IncludeUsers @() -IncludeGroups @('admins-group') -IncludeRoles $script:adminRoleIds -SignInFrequency $script:fourHours -PersistentBrowserMode 'never'
+
+            Test-MtCisAdminSignInFrequency | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
+        }
+
+        It 'fails 5 hours' {
+            $script:policy = New-TestPolicy -IncludeUsers @('custom-admin') -IncludeRoles $script:adminRoleIds -SignInFrequency ([PSCustomObject]@{ isEnabled = $true; frequencyInterval = 'timeBased'; type = 'hours'; value = 5 }) -PersistentBrowserMode 'never'
+
+            Test-MtCisAdminSignInFrequency | Should -BeFalse
+        }
+
+        It 'passes every time (stricter than CIS v8)' {
+            $script:policy = New-TestPolicy -IncludeUsers @('custom-admin') -IncludeRoles $script:adminRoleIds -SignInFrequency ([PSCustomObject]@{ isEnabled = $true; frequencyInterval = 'everyTime' }) -PersistentBrowserMode 'never'
+
+            Test-MtCisAdminSignInFrequency | Should -BeTrue
+        }
+
+        It 'fails when an application is excluded' {
+            $script:policy = New-TestPolicy -IncludeUsers @('custom-admin') -IncludeRoles $script:adminRoleIds -SignInFrequency $script:fourHours -PersistentBrowserMode 'never' -ExcludeApplications @('application-id')
+
+            Test-MtCisAdminSignInFrequency | Should -BeFalse
         }
     }
 
