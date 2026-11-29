@@ -13,7 +13,7 @@ The check verifies that the setting has at least one security group and that new
 #### Related links
 
 * [Publish to web settings](https://learn.microsoft.com/fabric/admin/service-admin-portal-export-sharing#publish-to-web)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

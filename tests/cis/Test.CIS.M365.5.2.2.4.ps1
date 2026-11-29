@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one enabled Conditional Access policy sets a sign-in frequency of no more than the allowed number of hours, or every time, and disables persistent browser sessions for the administrative roles in all cloud apps.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.4, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.4, L1)
 
     .EXAMPLE
         Test-MtCisAdminSignInFrequency

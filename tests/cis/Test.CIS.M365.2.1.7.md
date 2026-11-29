@@ -1,4 +1,4 @@
-2.1.7 (L1) Ensure that an anti-phishing policy has been created
+2.1.7 (L2) Ensure that an anti-phishing policy has been created
 
 By default, Office 365 includes built-in features that help protect users from phishing attacks. Set up anti-phishing polices to increase this protection, for example by refining settings to better detect and prevent impersonation and spoofing attacks. The default policy applies to all users within the organization and is a single view to fine-tune antiphishing protection. Custom policies can be created and configured for specific users, groups or domains within the organization and will take precedence over the default policy for the scoped users.
 
@@ -84,7 +84,7 @@ New-AntiPhishRule -Name $params.Name -AntiPhishPolicy $params.Name -RecipientDom
 * [Microsoft 365 Defender](https://security.microsoft.com)
 * [Anti-phishing protection in cloud organizations](https://learn.microsoft.com/defender-office-365/anti-phishing-protection-about)
 * [Configure anti-phishing policies for all cloud mailboxes](https://learn.microsoft.com/defender-office-365/anti-phishing-policies-eop-configure)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 102](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - Page 102](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

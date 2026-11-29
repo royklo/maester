@@ -15,7 +15,7 @@ The test uses the record at the domain, or at its organisational domain (for exa
 
 * [Use DMARC to validate email](https://learn.microsoft.com/defender-office-365/email-authentication-dmarc-configure)
 * [Email authentication in Microsoft 365](https://learn.microsoft.com/defender-office-365/email-authentication-about)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 2.1.10](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 2.1.10](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

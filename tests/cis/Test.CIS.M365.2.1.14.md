@@ -16,7 +16,7 @@ Use tenant allow/block list entries with an expiry, or fix the root cause of the
 * [Microsoft Defender portal - Anti-spam policies](https://security.microsoft.com/antispam)
 * [Configure anti-spam policies in Microsoft Defender for Office 365](https://learn.microsoft.com/defender-office-365/anti-spam-policies-configure)
 * [Create safe sender lists in Microsoft Defender for Office 365](https://learn.microsoft.com/defender-office-365/create-safe-sender-lists-in-office-365)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 2.1.14](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 2.1.14](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

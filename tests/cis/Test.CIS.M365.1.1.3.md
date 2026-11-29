@@ -48,7 +48,7 @@ Note: When tallying the number of Global Administrators, Partner relationships (
 * [Get-MgDirectoryRole](https://learn.microsoft.com/powershell/module/microsoft.graph.identity.directorymanagement/get-mgdirectoryrole?view=graph-powershell-1.0)
 * [All roles](https://learn.microsoft.com/entra/identity/role-based-access-control/permissions-reference#all-roles)
 * [5. Limit the number of Global Administrators to less than 5](https://learn.microsoft.com/entra/identity/role-based-access-control/best-practices#5-limit-the-number-of-global-administrators-to-less-than-5)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 28](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - Page 28](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

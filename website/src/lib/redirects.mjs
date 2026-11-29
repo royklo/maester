@@ -38,6 +38,15 @@ export function buildRedirects(dist) {
 		else add(`/docs/commands/${name}`, '/docs/commands');
 	}
 
+	// A test ID that Maester gave up (for example when a benchmark renumbered its requirement) goes to the test
+	// that took its place. Maester.LegacyIds.json is the one list of previous IDs.
+	const legacyIds = JSON.parse(readFileSync(join(websiteRoot, '../powershell/assets/Maester.LegacyIds.json'), 'utf8'));
+	for (const entry of legacyIds.Entries) {
+		if (entry.CurrentId === 'retired' || !/^[A-Za-z0-9.-]+$/.test(entry.LegacyId)) continue;
+		if (exists(`/docs/tests/${entry.LegacyId}`) || !exists(`/docs/tests/${entry.CurrentId}`)) continue;
+		add(`/docs/tests/${entry.LegacyId}`, `/docs/tests/${entry.CurrentId}`);
+	}
+
 	// 2.x guide pages that 3.0 no longer has: the archived copy.
 	const contract = readFileSync(join(websiteRoot, 'src/data/url-contract.txt'), 'utf8')
 		.split('\n')

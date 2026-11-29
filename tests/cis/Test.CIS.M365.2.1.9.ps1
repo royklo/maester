@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     DKIM should be enabled with a valid Exchange status for all sending domains. Initial (MOERA) and coexistence domains are excluded, as Microsoft automatically signs outbound mail for those domains.
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.9, L1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.9, L1)
 
     .EXAMPLE
     Test-MtCisDkim

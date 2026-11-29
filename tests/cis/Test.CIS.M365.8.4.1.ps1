@@ -6,7 +6,7 @@
     .DESCRIPTION
     The Global (Org-wide default) app permission policy should block third-party and custom Teams apps,
     either entirely or by allowing only an approved list.
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.4.1, L1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.4.1, L1)
 
     .EXAMPLE
     Test-MtCisThirdPartyAndCustomApps

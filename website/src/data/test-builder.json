@@ -6983,7 +6983,7 @@
     {
       "key": "cis-m365",
       "name": "CIS Microsoft 365 Foundations Benchmark",
-      "version": "7.0.0",
+      "version": "8.0.0",
       "url": "https://www.cisecurity.org/benchmark/microsoft_365",
       "suite": "CIS",
       "file": "tests/cis/frameworks/cis-m365.json",
@@ -7126,7 +7126,7 @@
           "tests": [
             "CIS.M365.2.1.7"
           ],
-          "level": "L1"
+          "level": "L2"
         },
         {
           "id": "2.1.8",
@@ -7364,7 +7364,7 @@
           "tests": [
             "CIS.M365.5.1.5.6"
           ],
-          "level": "L1"
+          "level": "L2"
         },
         {
           "id": "5.1.6.1",
@@ -7406,7 +7406,7 @@
           "tests": [
             "CIS.M365.5.2.2.2"
           ],
-          "level": "L1"
+          "level": "L2"
         },
         {
           "id": "5.2.2.3",
@@ -7427,7 +7427,7 @@
           "tests": [
             "CIS.M365.5.2.2.5"
           ],
-          "level": "L2"
+          "level": "L1"
         },
         {
           "id": "5.2.2.6",
@@ -7728,7 +7728,7 @@
           "tests": [
             "CIS.M365.7.2.3"
           ],
-          "level": "L1"
+          "level": "L2"
         },
         {
           "id": "7.2.4",
@@ -7749,21 +7749,21 @@
           "tests": [
             "CIS.M365.7.2.6"
           ],
-          "level": "L2"
+          "level": "L1"
         },
         {
           "id": "7.2.7",
           "tests": [
             "CIS.M365.7.2.7"
           ],
-          "level": "L1"
+          "level": "L2"
         },
         {
           "id": "7.2.8",
           "tests": [
             "CIS.M365.7.2.8"
           ],
-          "level": "L2"
+          "level": "L1"
         },
         {
           "id": "7.2.9",
@@ -7776,13 +7776,6 @@
           "id": "7.2.10",
           "tests": [
             "CIS.M365.7.2.10"
-          ],
-          "level": "L1"
-        },
-        {
-          "id": "7.2.11",
-          "tests": [
-            "CIS.M365.7.2.11"
           ],
           "level": "L1"
         },

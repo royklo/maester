@@ -16,7 +16,7 @@ When enabled, a rule with no recipient conditions applies to everyone, including
 
 * [Microsoft Defender portal - Preset security policies](https://security.microsoft.com/presetSecurityPolicies)
 * [Preset security policies in EOP and Microsoft Defender for Office 365](https://learn.microsoft.com/defender-office-365/preset-security-policies)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 2.4.2](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 2.4.2](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one enabled Conditional Access policy blocks the device code flow for all users and all cloud apps. Attackers use device code phishing to obtain tokens without ever seeing the password or the MFA prompt.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.12, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.12, L1)
 
     .EXAMPLE
         Test-MtCisBlockDeviceCodeFlow

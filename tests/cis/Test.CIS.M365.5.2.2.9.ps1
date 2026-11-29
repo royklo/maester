@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one enabled Conditional Access policy requires a compliant device for all users in all cloud apps. A hybrid joined device may optionally be allowed as an alternative with the OR operator.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.9, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.9, L1)
 
     .EXAMPLE
         Test-MtCisManagedDeviceForAuthentication

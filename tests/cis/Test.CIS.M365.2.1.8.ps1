@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Looks up the SPF record of each custom accepted domain and passes when a record exists and ends with a hard fail or soft fail, either directly or through a redirect. Domains in the onmicrosoft.com namespace are excluded because Microsoft manages their SPF.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.8, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.8, L1)
 
     .EXAMPLE
         Test-MtCisSpfRecordsPublished

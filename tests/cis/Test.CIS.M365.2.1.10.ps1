@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Looks up the DMARC record that applies to each accepted domain, falling back to the organisational domain when the domain has no valid record, including a malformed record. Passes when the applied policy is quarantine or reject, covers 100 percent of mail and defines mailto addresses for aggregate (rua) and forensic (ruf) reports.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.10, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.10, L1)
 
     .EXAMPLE
         Test-MtCisDmarcRecordsPublished

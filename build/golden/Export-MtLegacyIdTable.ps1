@@ -72,6 +72,9 @@ $ManualOverrides = [ordered]@{
 # IDs a native test gave up after the migration: old ID -> new ID of the same check, or 'retired'. The old ID
 # must have shipped in 2.x (it is in the history) and must not be a native test any more.
 $PostMigrationRenames = [ordered]@{
+    # CIS Microsoft 365 Foundations v8.0.0 moved 7.2.11 to 7.2.10. The IDs 7.2.2-7.2.10 are still native tests
+    # (with the v8 meaning), so only 7.2.11 is no longer current.
+    'CIS.M365.7.2.11' = 'CIS.M365.7.2.10'
 }
 #endregion Post-migration renames
 

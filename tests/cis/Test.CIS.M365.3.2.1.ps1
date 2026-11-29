@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one data loss prevention policy that is not a Copilot policy is enabled.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (3.2.1, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (3.2.1, L1)
 
     .EXAMPLE
         Test-MtCisDlpPoliciesEnabled

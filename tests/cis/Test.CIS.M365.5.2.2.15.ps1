@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one enabled Conditional Access policy blocks access for all users and all cloud apps, includes either all locations or only untrusted named locations (countries, or IP ranges not marked trusted), and excludes AllTrusted or at least one trusted IP named location. A policy that includes only selected locations also needs this trusted-location exclusion.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.15, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.15, L2)
 
     .EXAMPLE
         Test-MtCisGeographicAccessControl

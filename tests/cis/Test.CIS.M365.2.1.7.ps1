@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Evaluates anti-phishing policies and their highest-priority enabled matching rules. It checks enabled status, phishing threshold, targeted user and organization domain protection, mailbox intelligence and spoof protection, quarantine actions, safety tips, DMARC handling, and recipient scope. The test passes when at least one returned policy meets all checked criteria; it does not require every returned policy to pass.
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.7, L1)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.7, L2)
 
     .EXAMPLE
     Test-MtCisSafeAntiPhishingPolicy

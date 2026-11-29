@@ -6,7 +6,7 @@
     .DESCRIPTION
         Checks that the Global Teams client configuration does not allow users to send email to a channel
         email address.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (8.1.2, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (8.1.2, L1)
 
     .EXAMPLE
         Test-MtCisTeamsEmailToChannelDisabled

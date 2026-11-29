@@ -16,7 +16,7 @@ The policy must be in the **Enable** mode. Once it is on, a user who posts sensi
 * [Microsoft Purview portal - Data loss prevention policies](https://purview.microsoft.com/datalossprevention/policies)
 * [Create and deploy data loss prevention policies](https://learn.microsoft.com/purview/dlp-create-deploy-policy)
 * [Data loss prevention and Microsoft Teams](https://learn.microsoft.com/purview/dlp-microsoft-teams)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 3.2.2](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 3.2.2](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one enabled Conditional Access policy blocks access for all users and all cloud apps when the client is Exchange ActiveSync or another legacy client. Legacy protocols cannot do MFA, so attackers use them to bypass it.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.3, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.3, L1)
 
     .EXAMPLE
         Test-MtCisBlockLegacyAuthentication

@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one enabled Conditional Access policy sets a sign-in frequency of no more than the allowed number of days, or every time, for all users in all cloud apps. Policies that apply only to risky sign-ins are not counted.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.13, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.13, L1)
 
     .EXAMPLE
         Test-MtCisPeriodicReauthentication

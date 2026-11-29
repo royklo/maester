@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one enabled Conditional Access policy blocks authentication transfer for all users and all cloud apps. Authentication transfer lets a session on one device be handed to another, for example by QR code, without a new sign-in.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.17, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.17, L1)
 
     .EXAMPLE
         Test-MtCisBlockAuthenticationTransfer

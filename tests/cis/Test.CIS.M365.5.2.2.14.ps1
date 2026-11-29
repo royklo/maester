@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one IP-based named location in Conditional Access has IP ranges and is marked as trusted, so that policies can treat sign-ins from your known networks differently.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.14, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.14, L2)
 
     .EXAMPLE
         Test-MtCisTrustedNamedLocation

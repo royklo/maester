@@ -33,7 +33,7 @@ Set-CsTeamsAppPermissionPolicy -Identity Global -GlobalCatalogAppsType AllowedAp
 * [Microsoft Teams Admin Center](https://admin.teams.microsoft.com).
 * [Manage app permission policies in Microsoft Teams](https://learn.microsoft.com/microsoftteams/teams-app-permission-policies)
 * [Set-CsTeamsAppPermissionPolicy](https://learn.microsoft.com/powershell/module/teams/set-csteamsapppermissionpolicy)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - Page 526](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - Page 526](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

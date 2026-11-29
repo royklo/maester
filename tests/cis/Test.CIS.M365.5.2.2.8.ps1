@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that at least one enabled Conditional Access policy blocks access for all users and all cloud apps at the medium and high sign-in risk levels, without excluded applications.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.8, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.8, L2)
 
     .EXAMPLE
         Test-MtCisBlockMediumHighSignInRisk

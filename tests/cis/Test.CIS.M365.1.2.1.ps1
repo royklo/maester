@@ -6,7 +6,7 @@
     .DESCRIPTION
     Ensure that only organizationally managed and approved public groups exist.
     Only Microsoft 365 (unified) groups are evaluated, matching the CIS audit procedure.
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (1.2.1, L2)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (1.2.1, L2)
 
     .EXAMPLE
     Test-MtCis365PublicGroup

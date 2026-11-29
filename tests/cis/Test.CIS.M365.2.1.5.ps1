@@ -5,7 +5,7 @@
 
     .DESCRIPTION
     Safe Attachments for SharePoint, OneDrive, and Microsoft Teams should be enabled
-    CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.1.5, L2)
+    CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.5, L2)
 
     .EXAMPLE
     Test-MtCisSafeAttachmentsAtpPolicy

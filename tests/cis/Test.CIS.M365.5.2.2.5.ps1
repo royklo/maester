@@ -6,7 +6,7 @@
     .DESCRIPTION
         Checks that at least one enabled Conditional Access policy requires an authentication strength for the administrative roles in all cloud apps. Its allowed combinations must be a non-empty subset of Windows Hello for Business, FIDO2 security key and certificate-based authentication methods.
         Application exclusions cause the policy to fail.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (5.2.2.5, L2)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (5.2.2.5, L1)
 
     .EXAMPLE
         Test-MtCisPhishingResistantMfaForAdmin

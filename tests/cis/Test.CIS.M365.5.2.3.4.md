@@ -17,7 +17,7 @@ The test reads the registration report, which can lag behind recent changes by a
 * [Microsoft Entra admin center - User registration details](https://entra.microsoft.com/#view/Microsoft_AAD_IAM/AuthenticationMethodsMenuBlade/~/UserRegistrationDetails)
 * [Authentication methods activity](https://learn.microsoft.com/entra/identity/authentication/howto-authentication-methods-activity)
 * [Nudge users to set up Microsoft Authenticator](https://learn.microsoft.com/entra/identity/authentication/how-to-mfa-registration-campaign)
-* [CIS Microsoft 365 Foundations Benchmark v7.0.0 - 5.2.3.4](https://www.cisecurity.org/benchmark/microsoft_365)
+* [CIS Microsoft 365 Foundations Benchmark v8.0.0 - 5.2.3.4](https://www.cisecurity.org/benchmark/microsoft_365)
 
 <!--- Results --->
 %TestResult%

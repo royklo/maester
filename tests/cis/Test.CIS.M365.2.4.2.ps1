@@ -5,7 +5,7 @@
 
     .DESCRIPTION
         Checks that both the Exchange Online Protection and the Defender for Office 365 rules of the Strict preset security policy are enabled and have at least one explicit recipient condition. A rule with no recipient conditions applies to all recipients, including priority accounts, but this test follows the CIS PowerShell audit procedure literally and requires an explicit condition to pass. It does not verify that the selected recipients are priority accounts; add a priority-account group to SentToMemberOf.
-        CIS Microsoft 365 Foundations Benchmark v7.0.0 (2.4.2, L1)
+        CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.4.2, L1)
 
     .EXAMPLE
         Test-MtCisStrictPresetForPriorityAccount
