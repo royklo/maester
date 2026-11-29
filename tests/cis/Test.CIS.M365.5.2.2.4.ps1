@@ -47,6 +47,12 @@
     $policies = Get-MtConditionalAccessPolicy
     Write-Verbose 'Getting the assigned administrative roles...'
     $scope = Get-MtCisAssignedAdministratorScope
+    if (@($scope.RoleIds).Count -eq 0 -and @($scope.Principals).Count -eq 0) {
+        # Every tenant has at least one administrator, so an empty list means the assignments were not read; checking
+        # policies against it would pass any policy.
+        Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason 'No directory role assignment was read, so the administrators to cover are unknown. Check that the connection can read role management data (RoleManagement.Read.Directory).'
+        return $null
+    }
 
     $candidates = @($policies | Where-Object { $_.sessionControls.persistentBrowser.isEnabled })
 

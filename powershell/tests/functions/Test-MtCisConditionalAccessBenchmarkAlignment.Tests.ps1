@@ -548,6 +548,14 @@
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*Knowledge Administrator*' }
         }
 
+        It 'skips when no role assignment was read' {
+            $script:adminScope.RoleIds = @()
+            $script:policy = New-TestPolicy -IncludeUsers @('someone') -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000004'
+
+            Test-MtCisPhishingResistantMfaForAdmin | Should -BeNullOrEmpty
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $SkippedBecause -eq 'Custom' }
+        }
+
         It 'fails when no allowed combinations are configured' {
             $script:policy = New-TestPolicy -IncludeRoles $script:adminRoleIds -IncludeAuthenticationStrength
 
@@ -606,6 +614,15 @@
 
             Test-MtCisAdminSignInFrequency | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*Persistent browser disabled*' }
+        }
+
+        It 'skips when no role assignment was read' {
+            $script:adminScope.RoleIds = @()
+            $script:adminScope.Principals = @()
+            $script:policy = New-TestPolicy -IncludeUsers @('someone') -SignInFrequency $script:fourHours -PersistentBrowserMode 'never'
+
+            Test-MtCisAdminSignInFrequency | Should -BeNullOrEmpty
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $SkippedBecause -eq 'Custom' }
         }
 
         It 'fails 5 hours' {
