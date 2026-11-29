@@ -16,6 +16,11 @@
     Rules:
       - A tag is matched case-insensitively; the table keeps the first spelling of the snapshot.
       - A 2.x ID that 3.0 renamed is written as its 3.0 ID ($RenamedIds below).
+      - A 2.x test whose benchmark later dropped its requirement is left out ($RetiredIds below). This is
+        applied first, before any rename.
+      - A 2.x ID that a benchmark update renumbered is written as its new ID ($RenumberedIds below). The
+        old ID now names another check, so a tag that equals a renumbered or retired ID is left out: the
+        engine selects the test that has that ID now.
       - A tag that is the ID of the one test that carried it is left out: the engine always treats a
         built-in test's own ID as a selection tag.
       - Replacement is the typed selector that takes the tag's place, for the tags where there is an
@@ -42,7 +47,11 @@ param (
     [string] $RepoRoot = (Resolve-Path "$PSScriptRoot/../..").Path,
 
     # Output path for the generated table.
-    [string] $OutputPath = "$PSScriptRoot/../../powershell/assets/Maester.LegacyTags.json"
+    [string] $OutputPath = "$PSScriptRoot/../../powershell/assets/Maester.LegacyTags.json",
+
+    # Return the ID maps ($RenamedIds, $RenumberedIds, $RetiredIds) instead of writing the table.
+    # Golden.Tests.ps1 reads them so that the maps live in one place.
+    [switch] $ListIdMap
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,6 +61,18 @@ $fixtures = Join-Path $RepoRoot 'powershell/tests/fixtures/golden'
 # 2.x IDs that have another ID in 3.0.
 $RenamedIds = @{
     'MT1060' = 'MT.1060' # The drift family: four Its per folder in 2.x, one native family in 3.0.
+}
+
+# 2.x IDs that a benchmark update renumbered: old ID -> new ID. The old ID now names another check.
+$RenumberedIds = @{
+}
+
+# 2.x IDs whose benchmark dropped the requirement, so the check was removed.
+$RetiredIds = @(
+)
+
+if ($ListIdMap) {
+    return [pscustomobject]@{ RenamedIds = $RenamedIds; RenumberedIds = $RenumberedIds; RetiredIds = $RetiredIds }
 }
 
 # The typed selector that takes the place of a tag. Only tags with an obvious one are listed.
@@ -96,7 +117,12 @@ $carriers = [System.Collections.Generic.Dictionary[string, System.Collections.Ge
 function Add-Carrier {
     param([string] $Tag, [string] $Id)
     if ([string]::IsNullOrWhiteSpace($Tag) -or [string]::IsNullOrWhiteSpace($Id)) { return }
-    if ($RenamedIds.ContainsKey($Id)) { $Id = $RenamedIds[$Id] }
+    # Retired first, then renamed: a retired ID can be the new ID of another check.
+    if ($RetiredIds -contains $Id) { return }
+    # The old ID of a renumbered or retired check now selects the test that has it today.
+    if ($RenumberedIds.ContainsKey($Tag) -or $RetiredIds -contains $Tag) { return }
+    if ($RenumberedIds.ContainsKey($Id)) { $Id = $RenumberedIds[$Id] }
+    elseif ($RenamedIds.ContainsKey($Id)) { $Id = $RenamedIds[$Id] }
     if (-not $carriers.ContainsKey($Tag)) {
         $spelling[$Tag] = $Tag
         $carriers[$Tag] = [System.Collections.Generic.HashSet[string]]::new($ignoreCase)

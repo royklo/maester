@@ -19,9 +19,13 @@
       function - the single check function called in the It body is called by exactly one current test
       retired  - nothing matched
 
-    The output is deterministic: GeneratedFrom is the last commit that touched the scanned test files,
-    and current IDs are read from that commit's tree, so rerunning on a later commit that does not touch
-    tests/ produces identical output.
+    The history ends with the 2.x wrappers, so an ID that a native test gave up later (for example when a
+    benchmark update renumbered it) is still current in that tree and cannot be mapped by the rules above.
+    $PostMigrationRenames lists those by hand; each becomes an entry with Rule 'manual'.
+
+    The output is deterministic: GeneratedFrom is the last commit up to $HistoryEnd that touched the
+    scanned test files, and current IDs are read from that commit's tree, so rerunning produces identical
+    output until $PostMigrationRenames changes.
 
     .EXAMPLE
     ./build/golden/Export-MtLegacyIdTable.ps1
@@ -64,6 +68,13 @@ $ManualOverrides = [ordered]@{
 }
 #endregion Manual overrides
 
+#region Post-migration renames
+# IDs a native test gave up after the migration: old ID -> new ID of the same check, or 'retired'. The old ID
+# must have shipped in 2.x (it is in the history) and must not be a native test any more.
+$PostMigrationRenames = [ordered]@{
+}
+#endregion Post-migration renames
+
 # Historical IDs too generic to identify a Maester test: a user's own test could use them ('EIDSCA: ...'),
 # and a listed ID makes Maester skip, and Update-MaesterTests delete, such a test. Left out of the table.
 # AADSC and EIDSCA were shared by every check of the early generated files; Exclude and Include were
@@ -81,6 +92,11 @@ $PrefixRenames = @(
 $IgnoredFunctions = @('Test-Path', 'Test-Json', 'Test-Connection', 'Test-NetConnection', 'Test-MtConnection', 'Test-MtContext')
 
 $testPathSpec = @(':(glob,icase)tests/**/*.tests.ps1', ':(exclude,glob,icase)tests/Custom/**')
+
+# The 2.x wrappers ended with the native migration, whose commits changed a few wrappers while removing the
+# rest, so their trees no longer hold the 2.x set. The history stops at the last commit with the complete
+# 2.x set; IDs a native test gave up after it are listed in $PostMigrationRenames.
+$HistoryEnd = 'fc6a9078bcdd59b5b2f788682fdcd2be27e15b9c'
 
 function Invoke-Git {
     # Arguments are passed through $args so git switches such as -p are not bound as PowerShell parameters.
@@ -190,7 +206,7 @@ function Get-StaticSplit {
 }
 
 #region Scan history
-$logLines = Invoke-Git log --reverse --no-renames --raw --no-abbrev --format='commit %H' -- @testPathSpec
+$logLines = Invoke-Git log $HistoryEnd --reverse --no-renames --raw --no-abbrev --format='commit %H' -- @testPathSpec
 $commits = [System.Collections.Generic.List[object]]::new()
 $current = $null
 foreach ($line in $logLines) {
@@ -277,10 +293,17 @@ foreach ($c in $currentIds.Values) {
 #endregion Current IDs
 
 #region Map
+# Native tests (Test.<ID>.ps1) are current too: a 2.x ID that a native test still uses is not a legacy ID.
+$nativeIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($file in (Get-ChildItem -Path (Join-Path $RepoRoot 'tests') -Recurse -File -Filter 'Test.*.ps1')) {
+    if ($file.FullName -match '[\\/]custom[\\/]') { continue }
+    $null = $nativeIds.Add(($file.Name -replace '^Test\.', '' -replace '\.ps1$', ''))
+}
+
 $entries = [System.Collections.Generic.List[object]]::new()
 $review = [System.Collections.Generic.List[string]]::new()
 foreach ($record in $history.Values) {
-    if ($currentIds.ContainsKey($record.Id)) { continue }
+    if ($currentIds.ContainsKey($record.Id) -or $nativeIds.Contains($record.Id)) { continue }
     if ($record.Id -in $GenericIds) { continue }
 
     $titleCandidates = [System.Collections.Generic.SortedSet[string]]::new()
@@ -337,6 +360,22 @@ foreach ($record in $history.Values) {
 }
 foreach ($key in $ManualOverrides.Keys) {
     if (-not ($entries | Where-Object { $_.LegacyId -eq $key })) { Write-Warning "Manual override '$key' did not match a historical ID." }
+}
+foreach ($key in $PostMigrationRenames.Keys) {
+    $target = $PostMigrationRenames[$key]
+    if (-not $history.ContainsKey($key)) { throw "Post-migration rename '$key' is not a historical ID." }
+    if ($nativeIds.Contains($key)) { throw "Post-migration rename '$key' is still the ID of a native test." }
+    if ($target -ne 'retired' -and -not $nativeIds.Contains($target)) { throw "Post-migration rename '$key' targets '$target', which is not a native test." }
+    if ($entries | Where-Object { $_.LegacyId -eq $key }) { throw "Post-migration rename '$key' is already mapped." }
+    $record = $history[$key]
+    $entries.Add([ordered]@{
+            LegacyId        = $record.Id
+            CurrentId       = $target
+            Rule            = 'manual'
+            FirstSeenCommit = $record.FirstSeenCommit
+            LastSeenCommit  = $record.LastSeenCommit
+            LastSeenFile    = $record.LastSeenFile
+        })
 }
 #endregion Map
 

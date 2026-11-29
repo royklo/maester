@@ -20,8 +20,12 @@ Regenerate it after a change to `tests/` that renames or removes a check:
   otherwise `retired`.
 - `-Verbose` prints counts by rule and a `REVIEW` line for each ambiguous, conflicting
   or title-only match. Resolve ambiguous ones by adding them to `$ManualOverrides`.
-- `GeneratedFrom` is the last commit that touched the scanned test files, so the
-  output only changes when `tests/` changes.
+- The history stops at `$HistoryEnd`, the last commit with the complete 2.x set of
+  wrappers (the native migration removed them), and `GeneratedFrom` is that commit. A
+  2.x ID that a native test still uses is current, not legacy.
+- `$PostMigrationRenames` lists IDs a native test gave up after the migration (for
+  example when a benchmark update renumbered it): old ID to new ID, or `retired`. Each
+  becomes an entry with `Rule` `manual`.
 - `powershell/tests/general/LegacyIds.Tests.ps1` checks that no legacy ID is a current ID
   and that every target ID still exists. If it fails after you rename or remove a
   check, regenerate the table.
@@ -47,6 +51,11 @@ The table is derived from two frozen files, so it does not change when `tests/` 
 - A tag that is the ID of the one test that carried it is left out: the engine always
   treats a built-in test's own ID as a selection tag.
 - A 2.x ID that 3.0 renamed is written as its 3.0 ID (`$RenamedIds` in the script).
+- A benchmark update can renumber or retire an ID (`$RenumberedIds`, `$RetiredIds`). A
+  retired test is left out first, then a renumbered one is written as its new ID, and a
+  tag that equals a renumbered or retired ID is left out: that ID now names another
+  check, which the engine selects by its own ID. `Golden.Tests.ps1` reads the same maps
+  (`-ListIdMap`) and applies them in the same order to the 2.x snapshot.
 - `$Replacements` in the script lists the typed selector for the suite, product and
   topic tags that have one; `Severity:<value>` tags get `-Severity <value>`.
 - Tests added after 3.0 are not in the table. Do not add them, and do not edit the file
