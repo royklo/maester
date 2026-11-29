@@ -7514,6 +7514,13 @@
           "level": "L1"
         },
         {
+          "id": "5.2.2.18",
+          "tests": [
+            "CIS.M365.5.2.2.18"
+          ],
+          "level": "L1"
+        },
+        {
           "id": "5.2.3.1",
           "tests": [
             "CIS.M365.5.2.3.1"
@@ -18480,7 +18487,7 @@
     {
       "name": "MaximumSignInFrequencyHours",
       "type": "int",
-      "tests": 1
+      "tests": 2
     },
     {
       "name": "MaximumValidationAgeDays",

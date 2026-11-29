@@ -13,7 +13,8 @@
 
     .PARAMETER Users
         AllUsers requires All in includeUsers. AssignedAdministratorRoles leaves the users to the check, which evaluates
-        them with Get-MtCisAdministratorRoleCoverage. NotNone requires a user scope other than None.
+        them with Get-MtCisAdministratorRoleCoverage. Guests leaves the users to the check too (guest and external user
+        types). NotNone requires a user scope other than None.
 
     .PARAMETER Applications
         All, or the application IDs or user action that the check targets.
@@ -39,7 +40,7 @@
         [Parameter(Mandatory)]
         [object] $Policy,
 
-        [ValidateSet('AllUsers', 'AssignedAdministratorRoles', 'NotNone')]
+        [ValidateSet('AllUsers', 'AssignedAdministratorRoles', 'Guests', 'NotNone')]
         [string] $Users = 'AllUsers',
 
         [string[]] $Applications = @('All'),
@@ -61,8 +62,8 @@
     $includedUsers = @($userScope.includeUsers | Where-Object { $_ })
     if ($Users -eq 'AllUsers') {
         if ($includedUsers -notcontains 'All') { $problems.Add('not all users are included') }
-    } elseif ($Users -eq 'AssignedAdministratorRoles') {
-        # Evaluated by the check with Get-MtCisAdministratorRoleCoverage.
+    } elseif ($Users -in 'AssignedAdministratorRoles', 'Guests') {
+        # Evaluated by the check (Get-MtCisAdministratorRoleCoverage, or the guest and external user types).
     } elseif ($includedUsers.Count -eq 0 -or $includedUsers -contains 'None') {
         $problems.Add('no users are included')
     }
