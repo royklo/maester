@@ -13,7 +13,7 @@
             'Test-MtCisAdminSignInFrequency',
             'Test-MtCisTokenProtection',
             'Test-MtCisMfaForAdminRole',
-            'Test-MtCisMfaForEveryUser',
+            'Test-MtAsdMfaAllUsers',
             'Test-MtCisPhishingResistantMfaForAdmin',
             'Test-MtCisBlockMediumHighSignInRisk',
             'Test-MtCisManagedDeviceForAuthentication',
@@ -341,17 +341,17 @@
         }
     }
 
-    Context 'CIS.M365.5.2.2.2 application exclusions' {
+    Context 'ASD.ISM-1504 (CIS.M365.5.2.2.2 up to v7) application exclusions' {
         It 'passes an MFA policy for all users and all apps' {
             $script:policy = New-TestPolicy -BuiltInControls @('mfa')
 
-            Test-MtCisMfaForEveryUser | Should -BeTrue
+            Test-MtAsdMfaAllUsers | Should -BeTrue
         }
 
         It 'fails when a non-exempt application is excluded' {
             $script:policy = New-TestPolicy -BuiltInControls @('mfa') -ExcludeApplications @('00000002-0000-0ff1-ce00-000000000000')
 
-            Test-MtCisMfaForEveryUser | Should -BeFalse
+            Test-MtAsdMfaAllUsers | Should -BeFalse
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
                 $Result -like '*00000002-0000-0ff1-ce00-000000000000*' -and $Result -like '*No excluded applications*'
             }
@@ -360,7 +360,7 @@
         It 'allows Microsoft Rights Management Services to be excluded' {
             $script:policy = New-TestPolicy -BuiltInControls @('mfa') -ExcludeApplications @('00000012-0000-0000-c000-000000000000')
 
-            Test-MtCisMfaForEveryUser | Should -BeTrue
+            Test-MtAsdMfaAllUsers | Should -BeTrue
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
                 $Result -like '*Microsoft Rights Management Services (00000012-0000-0000-c000-000000000000)*' -and
                 $Result -like '*Microsoft Rights Management Services is the only permitted application exclusion*'
