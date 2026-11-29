@@ -12,8 +12,8 @@
         A Conditional Access policy as returned by Get-MtConditionalAccessPolicy.
 
     .PARAMETER Users
-        AllUsers requires All in includeUsers. AdministratorRoles also accepts a policy that includes every role from Get-MtCisAdministratorRole.
-        AssignedAdministratorRoles leaves the users to the check, which evaluates them with Get-MtCisAdministratorRoleCoverage.
+        AllUsers requires All in includeUsers. AssignedAdministratorRoles leaves the users to the check, which evaluates
+        them with Get-MtCisAdministratorRoleCoverage. NotNone requires a user scope other than None.
 
     .PARAMETER Applications
         All, or the application IDs or user action that the check targets.
@@ -39,7 +39,7 @@
         [Parameter(Mandatory)]
         [object] $Policy,
 
-        [ValidateSet('AllUsers', 'AdministratorRoles', 'AssignedAdministratorRoles', 'NotNone')]
+        [ValidateSet('AllUsers', 'AssignedAdministratorRoles', 'NotNone')]
         [string] $Users = 'AllUsers',
 
         [string[]] $Applications = @('All'),
@@ -61,10 +61,6 @@
     $includedUsers = @($userScope.includeUsers | Where-Object { $_ })
     if ($Users -eq 'AllUsers') {
         if ($includedUsers -notcontains 'All') { $problems.Add('not all users are included') }
-    } elseif ($Users -eq 'AdministratorRoles') {
-        $includedRoles = @($userScope.includeRoles | Where-Object { $_ })
-        $missingRoles = @(Get-MtCisAdministratorRole | Where-Object { $includedRoles -notcontains $_.Id } | ForEach-Object { $_.Name })
-        if ($missingRoles.Count -gt 0) { $problems.Add("administrative roles not included: $($missingRoles -join ', ')") }
     } elseif ($Users -eq 'AssignedAdministratorRoles') {
         # Evaluated by the check with Get-MtCisAdministratorRoleCoverage.
     } elseif ($includedUsers.Count -eq 0 -or $includedUsers -contains 'None') {

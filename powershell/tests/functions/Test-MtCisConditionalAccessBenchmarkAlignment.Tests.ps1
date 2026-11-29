@@ -12,14 +12,16 @@
             'Test-MtCisPeriodicReauthentication',
             'Test-MtCisAdminSignInFrequency',
             'Test-MtCisTokenProtection',
-            'Test-MtCisMfaForAdminRole',
+            'Test-MtCisMfaStrengthForEveryUser',
+            'Test-MtCisPhishingResistantMfaForEveryUser',
             'Test-MtAsdMfaAllUsers',
             'Test-MtCisPhishingResistantMfaForAdmin',
             'Test-MtCisBlockMediumHighSignInRisk',
             'Test-MtCisManagedDeviceForAuthentication',
             'Test-MtCisManagedDeviceForSecurityInfo'
         )
-        $script:adminRoleIds = @(InModuleScope Maester { Get-MtCisAdministratorRole | ForEach-Object { $_.Id } })
+        # Global Administrator, Privileged Role Administrator and User Administrator: the assigned roles of the fixture.
+        $script:adminRoleIds = @('62e90394-69f5-4237-9190-012177145e10', 'e8611ab8-c189-46e8-94e1-60213ab1f814', 'fe930be7-5e62-47db-91af-98c3a49a38b1')
 
         function New-TestPolicy {
             [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Test helper that only builds test data.')]
@@ -330,14 +332,67 @@
         }
     }
 
-    Context 'CIS.M365.5.2.2.1 application exclusions' {
-        It 'fails an MFA policy for all admin roles when an application is excluded' {
-            $script:policy = New-TestPolicy -IncludeRoles $script:adminRoleIds -ExcludeApplications @('application-id') -BuiltInControls @('mfa')
+    Context 'CIS.M365.5.2.2.1 MFA strength for all users (CIS v8)' {
+        It 'passes the built-in Multifactor authentication strength' {
+            $script:policy = New-TestPolicy -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000002' -AuthenticationStrengthPolicyType 'builtIn'
 
-            Test-MtCisMfaForAdminRole | Should -BeFalse
-            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
-                $Result -like '*application-id*' -and $Result -like '*No excluded applications*'
-            }
+            Test-MtCisMfaStrengthForEveryUser | Should -BeTrue
+        }
+
+        It 'fails a policy that only requires multifactor authentication' {
+            $script:policy = New-TestPolicy -BuiltInControls @('mfa')
+
+            Test-MtCisMfaStrengthForEveryUser | Should -BeFalse
+        }
+
+        It 'fails a custom authentication strength' {
+            $script:policy = New-TestPolicy -IncludeAuthenticationStrength -AuthenticationStrengthId 'custom-strength'
+
+            Test-MtCisMfaStrengthForEveryUser | Should -BeFalse
+        }
+
+        It 'fails when an application is excluded' {
+            $script:policy = New-TestPolicy -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000003' -ExcludeApplications @('application-id')
+
+            Test-MtCisMfaStrengthForEveryUser | Should -BeFalse
+        }
+
+        It 'fails a strength combined with another grant control under OR' {
+            $script:policy = New-TestPolicy -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000002' -BuiltInControls @('compliantDevice') -GrantOperator OR
+
+            Test-MtCisMfaStrengthForEveryUser | Should -BeFalse
+        }
+
+        It 'fails a policy narrowed to a platform' {
+            $script:policy = New-TestPolicy -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000002' -Platforms @('windows')
+
+            Test-MtCisMfaStrengthForEveryUser | Should -BeFalse
+        }
+    }
+
+    Context 'CIS.M365.5.2.2.2 phishing-resistant MFA strength for all users (CIS v8)' {
+        It 'passes a strength that allows only phishing-resistant methods' {
+            $script:policy = New-TestPolicy -AllowedCombinations @('windowsHelloForBusiness', 'fido2', 'x509CertificateMultiFactor')
+
+            Test-MtCisPhishingResistantMfaForEveryUser | Should -BeTrue
+        }
+
+        It 'fails a strength that also allows another method' {
+            $script:policy = New-TestPolicy -AllowedCombinations @('fido2', 'microsoftAuthenticatorPush,password')
+
+            Test-MtCisPhishingResistantMfaForEveryUser | Should -BeFalse
+        }
+
+        It 'fails when not all users are included' {
+            $script:policy = New-TestPolicy -IncludeUsers @('user-id') -AllowedCombinations @('fido2')
+
+            Test-MtCisPhishingResistantMfaForEveryUser | Should -BeFalse
+        }
+
+        It 'fails when an application is excluded' {
+            $script:policy = New-TestPolicy -AllowedCombinations @('fido2') -ExcludeApplications @('application-id')
+
+            Test-MtCisPhishingResistantMfaForEveryUser | Should -BeFalse
         }
     }
 
