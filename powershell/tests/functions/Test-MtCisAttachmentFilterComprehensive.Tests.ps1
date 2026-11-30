@@ -37,4 +37,15 @@
         Set-Policy -FileTypes @($script:extensions | Select-Object -Skip 19)
         Test-MtCisAttachmentFilterComprehensive | Should -BeFalse
     }
+
+    It 'fails and lists each policy with its file-type count when none has more than 120' {
+        Set-Policy -FileTypes @($script:extensions | Select-Object -First 50)
+        Test-MtCisAttachmentFilterComprehensive | Should -BeFalse
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*None of the 1 anti-malware policies blocks more than 120 file types*' -and $Result -like '*| Comprehensive | 50 | On |*' }
+    }
+
+    It 'fails and says so when no policy is returned' {
+        Test-MtCisAttachmentFilterComprehensive | Should -BeFalse
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like 'No anti-malware policy was returned*' }
+    }
 }
