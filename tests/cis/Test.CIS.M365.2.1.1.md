@@ -7,7 +7,7 @@ CIS v8 accepts any policy that is turned on and applies broadly:
 * the **Standard** or **Strict** preset security policy. Microsoft sets their Safe Links settings and they cannot be changed, so the check only needs the preset to be on;
 * a custom Safe Links policy whose rule is turned on and whose settings match the list below.
 
-The **Built-in protection** preset does not meet the recommendation, because Microsoft lets users click through and does not rewrite URLs in it. A qualifying preset or policy that names recipients, groups or domains, or has exceptions, passes with **Investigate**: confirm it covers the whole organisation. Unlike the CIS v7 version of this check, the highest-priority policy does not have to be the one that meets the settings.
+The **Built-in protection** preset does not meet the recommendation, because Microsoft lets users click through and does not rewrite URLs in it. A rule whose only condition is a list of domains that holds every accepted domain applies to the whole organisation. A qualifying preset or policy that names other recipients, groups or domains, or has exceptions, passes with **Investigate**: confirm it covers the whole organisation. Unlike the CIS v7 version of this check, the highest-priority policy does not have to be the one that meets the settings.
 
 #### Rationale
 

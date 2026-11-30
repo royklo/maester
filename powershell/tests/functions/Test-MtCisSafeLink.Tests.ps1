@@ -32,6 +32,12 @@
         Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'ATPProtectionPolicyRule' } { $script:presetRules }
         Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'SafeLinksRule' } { $script:customRules }
         Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'SafeLinksPolicy' } { $script:policies }
+        $script:acceptedDomains = @(
+            [pscustomobject]@{ Name = 'contoso.com'; DomainName = 'contoso.com'; IsCoExistenceDomain = $false }
+            [pscustomobject]@{ Name = 'contoso.onmicrosoft.com'; DomainName = 'contoso.onmicrosoft.com'; IsCoExistenceDomain = $false }
+            [pscustomobject]@{ Name = 'contoso.mail.onmicrosoft.com'; DomainName = 'contoso.mail.onmicrosoft.com'; IsCoExistenceDomain = $true }
+        )
+        Mock -ModuleName Maester Get-MtExo -ParameterFilter { $Request -eq 'AcceptedDomain' } { $script:acceptedDomains }
         Mock -ModuleName Maester Add-MtTestResultDetail { }
     }
 
@@ -73,6 +79,27 @@
         $script:presetRules = @([pscustomobject]@{ Identity = 'Standard Preset Security Policy'; State = 'Enabled'; ExceptIfSentToMemberOf = @('vip@contoso.com') })
         Test-MtCisSafeLink | Should -BeTrue
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate -and $Result -like '*Limited by ExceptIfSentToMemberOf*' }
+    }
+
+    It 'passes without investigation when the custom rule names every accepted domain' {
+        $script:policies = @(New-SafeLinksPolicy -Name 'Good')
+        $script:customRules = @([pscustomobject]@{ Name = 'Good rule'; SafeLinksPolicy = 'Good'; State = 'Enabled'; Priority = 0; RecipientDomainIs = @('contoso.com', 'contoso.onmicrosoft.com') })
+        Test-MtCisSafeLink | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { -not $Investigate -and $Result -like '*All recipients (every accepted domain)*' }
+    }
+
+    It 'asks for investigation when the custom rule leaves out an accepted domain' {
+        $script:policies = @(New-SafeLinksPolicy -Name 'Good')
+        $script:customRules = @([pscustomobject]@{ Name = 'Good rule'; SafeLinksPolicy = 'Good'; State = 'Enabled'; Priority = 0; RecipientDomainIs = @('contoso.com') })
+        Test-MtCisSafeLink | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate -and $Result -like '*Limited by RecipientDomainIs*' }
+    }
+
+    It 'asks for investigation when a rule that names every accepted domain also has an exception' {
+        $script:policies = @(New-SafeLinksPolicy -Name 'Good')
+        $script:customRules = @([pscustomobject]@{ Name = 'Good rule'; SafeLinksPolicy = 'Good'; State = 'Enabled'; Priority = 0; RecipientDomainIs = @('contoso.com', 'contoso.onmicrosoft.com'); ExceptIfSentTo = @('ceo@contoso.com') })
+        Test-MtCisSafeLink | Should -BeTrue
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
     }
 
     It 'fails a custom policy that rewrites no URLs' {

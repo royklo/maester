@@ -7,7 +7,8 @@
     Safe Links should protect email, Teams and Office apps. CIS v8 accepts any policy that is turned on and broadly
     scoped: the Standard or Strict preset security policy (Microsoft sets their Safe Links settings), or a custom
     Safe Links policy that meets every recommended setting. The Built-in protection preset does not meet it. A
-    qualifying policy that is scoped to recipients or has exceptions is reported for investigation.
+    qualifying policy whose only condition is a list of every accepted domain applies to all recipients; one that is
+    scoped to other recipients or has exceptions is reported for investigation.
     CIS Microsoft 365 Foundations Benchmark v8.0.0 (2.1.1, L2)
 
     .EXAMPLE
@@ -58,12 +59,25 @@
         DisableUrlRewrite        = $false
     }
 
-    # A rule applies to all recipients when it names no recipients, groups or domains and has no exceptions.
+    # A rule applies to all recipients when it names no recipients, groups or domains and has no exceptions, or when
+    # its only condition is a list of domains that holds every accepted domain (a custom rule must name recipients).
+    $acceptedDomains = @()
+    if (@(@($presetRules) + @($customRules) | Where-Object { @($_.RecipientDomainIs | Where-Object { $_ }).Count -gt 0 }).Count -gt 0) {
+        # Coexistence domains of a hybrid tenant receive no mail of their own.
+        $acceptedDomains = @(Get-MtExo -Request AcceptedDomain | Where-Object { $_.IsCoExistenceDomain -ne $true } |
+                ForEach-Object { if ($_.DomainName) { [string]$_.DomainName } else { [string]$_.Name } } | Where-Object { $_ })
+    }
     $getScope = {
         param($Rule)
         $limits = @('SentTo', 'SentToMemberOf', 'RecipientDomainIs', 'ExceptIfSentTo', 'ExceptIfSentToMemberOf', 'ExceptIfRecipientDomainIs') |
             Where-Object { @($Rule.$_ | Where-Object { $_ }).Count -gt 0 }
-        if (@($limits).Count -eq 0) { 'All recipients' } else { "Limited by $(@($limits) -join ', ')" }
+        if (@($limits).Count -eq 0) { return 'All recipients' }
+        $ruleDomains = @($Rule.RecipientDomainIs | Where-Object { $_ } | ForEach-Object { [string]$_ })
+        if ((@($limits) -join ',') -eq 'RecipientDomainIs' -and $acceptedDomains.Count -gt 0 -and
+            @($acceptedDomains | Where-Object { $_ -notin $ruleDomains }).Count -eq 0) {
+            return 'All recipients (every accepted domain)'
+        }
+        "Limited by $(@($limits) -join ', ')"
     }
 
     $report = [System.Collections.Generic.List[object]]::new()
@@ -99,7 +113,7 @@
     $passing = @($report | Where-Object { $_.Pass })
     $testResult = $passing.Count -gt 0
     # CIS asks for a broadly scoped policy, which is a judgement when a qualifying policy names recipients.
-    $investigate = $testResult -and @($passing | Where-Object { $_.Scope -eq 'All recipients' }).Count -eq 0
+    $investigate = $testResult -and @($passing | Where-Object { $_.Scope -like 'All recipients*' }).Count -eq 0
 
     $portalLink = 'https://security.microsoft.com/presetSecurityPolicies'
     if ($investigate) {
@@ -115,7 +129,7 @@
     $resultMd = "| Policy | Type | State | Scope | Failed settings | Result |`n"
     $resultMd += "| --- | --- | --- | --- | --- | --- |`n"
     foreach ($row in $report) {
-        $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.Scope -ne 'All recipients') { '🔍 Investigate' } else { '✅ Pass' }
+        $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.Scope -notlike 'All recipients*') { '🔍 Investigate' } else { '✅ Pass' }
         $resultMd += "| $($row.Name) | $($row.Type) | $($row.State) | $($row.Scope) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
     }
 
