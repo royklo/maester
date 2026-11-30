@@ -167,6 +167,25 @@
             Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
         }
 
+        It 'names the permitted country and marks the policy row for investigation' {
+            $script:namedLocations[0] | Add-Member -NotePropertyName displayName -NotePropertyValue 'Allowed countries'
+            $script:policy = New-TestPolicy -IncludeLocations @('All') -ExcludeLocations @('country-location') -BuiltInControls @('block')
+
+            Test-MtCisGeographicAccessControl | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*| Allowed countries |*| 🔍 Investigate |*' -and $Result -notlike '*✅ Pass*' }
+        }
+
+        It 'leaves out policies without a location condition' {
+            $blocking = New-TestPolicy -IncludeLocations @('All') -ExcludeLocations @('AllTrusted') -BuiltInControls @('block')
+            $riskOnly = New-TestPolicy -SignInRiskLevels @('high') -BuiltInControls @('block')
+            $riskOnly.displayName = 'Risk only'
+            $riskOnly.conditions.locations = $null
+            $script:policy = @($blocking, $riskOnly)
+
+            Test-MtCisGeographicAccessControl | Should -BeTrue
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -notlike '*Risk only*' }
+        }
+
         It 'passes without investigation when only trusted locations are permitted' {
             $script:policy = New-TestPolicy -IncludeLocations @('All') -ExcludeLocations @('AllTrusted') -BuiltInControls @('block')
 

@@ -46,8 +46,11 @@
     # Country locations and IP locations that are not marked trusted can be blocked.
     $untrustedIds = @($locations | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.countryNamedLocation' -or ($_.'@odata.type' -eq '#microsoft.graph.ipNamedLocation' -and $_.isTrusted -ne $true) } | ForEach-Object { $_.id })
     $trustedIds = @(Get-MtTrustedNamedLocationId) + 'AllTrusted'
+    $locationNames = @{}
+    foreach ($location in @($locations)) { if ($location.id -and $location.displayName) { $locationNames[[string]$location.id] = [string]$location.displayName } }
 
-    $candidates = @($policies | Where-Object { @($_.conditions.locations.excludeLocations).Count -gt 0 -or @($_.conditions.locations.includeLocations).Count -gt 0 })
+    # Policies with a location condition. A missing condition is null, which @() would count as one item.
+    $candidates = @($policies | Where-Object { @($_.conditions.locations.excludeLocations | Where-Object { $_ }).Count -gt 0 -or @($_.conditions.locations.includeLocations | Where-Object { $_ }).Count -gt 0 })
 
     $report = foreach ($policy in $candidates) {
         $problems = @(Get-MtCisConditionalAccessScopeProblem -Policy $policy -Users AllUsers -TargetedCondition Locations -ApplicationExclusion Fail)
@@ -90,8 +93,11 @@
     $resultMd = "| Policy | State | Permitted countries or untrusted locations | Excluded users and groups | Failed checks | Result |`n"
     $resultMd += "| --- | --- | --- | --- | --- | --- |`n"
     foreach ($row in $report) {
-        $other = if ($row.OtherExclusions.Count -gt 0) { $row.OtherExclusions -join ', ' } else { 'None' }
-        $resultMd += "| $($row.Name) | $($row.State) | $other | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $(if ($row.Pass) { '✅ Pass' } else { '❌ Fail' }) |`n"
+        $other = if ($row.OtherExclusions.Count -gt 0) {
+            @($row.OtherExclusions | ForEach-Object { if ($locationNames.ContainsKey([string]$_)) { Get-MtSafeMarkdown $locationNames[[string]$_] } else { $_ } }) -join ', '
+        } else { 'None' }
+        $result = if (-not $row.Pass) { '❌ Fail' } elseif ($row.OtherExclusions.Count -gt 0) { '🔍 Investigate' } else { '✅ Pass' }
+        $resultMd += "| $($row.Name) | $($row.State) | $other | $($row.UserExclusions) | $(if ($row.Failed) { $row.Failed } else { 'None' }) | $result |`n"
     }
 
     if ($investigate) {
