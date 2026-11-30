@@ -358,6 +358,14 @@
             Test-MtCisMfaStrengthForEveryUser | Should -BeFalse
         }
 
+        It 'names a custom authentication strength by its display name' {
+            $script:policy = New-TestPolicy -IncludeAuthenticationStrength -AuthenticationStrengthId 'custom-strength'
+            $script:policy.grantControls.authenticationStrength | Add-Member -NotePropertyName displayName -NotePropertyValue 'Contoso MFA'
+
+            Test-MtCisMfaStrengthForEveryUser | Should -BeFalse
+            Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*| Contoso MFA (custom) |*' -and $Result -notlike '*custom-strength*' }
+        }
+
         It 'fails when an application is excluded' {
             $script:policy = New-TestPolicy -IncludeAuthenticationStrength -AuthenticationStrengthId '00000000-0000-0000-0000-000000000003' -ExcludeApplications @('application-id')
 
