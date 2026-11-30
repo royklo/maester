@@ -67,4 +67,23 @@
         Test-MtCisWorkloadIdentityPrivilegedRole | Should -BeTrue
         Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Investigate }
     }
+
+    It 'tells service principals with the same name apart by object ID, application ID and scope' {
+        $script:assignments = @(
+            [pscustomobject]@{ roleDefinitionId = $script:globalAdmin; principalId = 'sp-a'; directoryScopeId = '/'; principal = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.servicePrincipal'; displayName = 'Integration'; appId = 'app-a' } }
+            [pscustomobject]@{ roleDefinitionId = $script:globalAdmin; principalId = 'sp-b'; directoryScopeId = '/administrativeUnits/au-1'; principal = [pscustomobject]@{ '@odata.type' = '#microsoft.graph.servicePrincipal'; displayName = 'Integration'; appId = 'app-b' } }
+        )
+        Test-MtCisWorkloadIdentityPrivilegedRole | Should -BeFalse
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter {
+            $Result -like '*| Integration | servicePrincipal | sp-a | app-a | Global Administrator | Tenant | Permanent assignment |*' -and
+            $Result -like '*| Integration | servicePrincipal | sp-b | app-b | Global Administrator | /administrativeUnits/au-1 | Permanent assignment |*'
+        }
+    }
+
+    It 'shows the object and application ID of a service principal in a role-assigned group' {
+        $script:assignments = @(New-Assignment -PrincipalId 'g1' -Type '#microsoft.graph.group')
+        $script:members = @([pscustomobject]@{ '@odata.type' = '#microsoft.graph.servicePrincipal'; id = 'sp2'; displayName = 'Automation'; appId = 'app-2' })
+        Test-MtCisWorkloadIdentityPrivilegedRole | Should -BeFalse
+        Should -Invoke Add-MtTestResultDetail -ModuleName Maester -Times 1 -Exactly -ParameterFilter { $Result -like '*| Automation | servicePrincipal | sp2 | app-2 | Global Administrator | Tenant | Member of role-assigned group name-g1 |*' }
+    }
 }

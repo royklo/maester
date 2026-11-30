@@ -59,31 +59,39 @@
         $type = [string]$assignment.principal.'@odata.type'
         $role = $roleNames[[string]$assignment.roleDefinitionId]
         $name = @($assignment.principal.displayName, $assignment.principalId) | Where-Object { $_ } | Select-Object -First 1
+        # Several service principals can share a display name, and one principal can hold a role at several scopes.
+        $scope = if ([string]::IsNullOrEmpty([string]$assignment.directoryScopeId) -or $assignment.directoryScopeId -eq '/') { 'Tenant' } else { [string]$assignment.directoryScopeId }
         if ($workloadTypes -contains $type) {
             $end = if ($assignment.PSObject.Properties['endDateTime']) { $assignment.endDateTime } else { $null }
             $rows.Add([pscustomobject]@{
                     Principal = $name
                     Type      = ($type -replace '^#microsoft\.graph\.', '')
+                    ObjectId  = [string]$assignment.principalId
+                    AppId     = [string]$assignment.principal.appId
                     Role      = $role
+                    Scope     = $scope
                     Finding   = if ($end) { "Time-bound until $end" } else { 'Permanent assignment' }
                     Result    = if ($end) { 'Pass' } else { 'Fail' }
                 })
         } elseif ($type -eq '#microsoft.graph.group') {
             try {
                 # The v1.0 list of group members does not return service principals, so beta is read.
-                $members = @(Invoke-MtGraphRequest -RelativeUri "groups/$($assignment.principalId)/members" -ApiVersion beta -Select 'id,displayName' -ErrorAction Stop)
+                $members = @(Invoke-MtGraphRequest -RelativeUri "groups/$($assignment.principalId)/members" -ApiVersion beta -Select 'id,displayName,appId' -ErrorAction Stop)
                 foreach ($member in @($members | Where-Object { $workloadTypes -contains [string]$_.'@odata.type' })) {
                     $rows.Add([pscustomobject]@{
                             Principal = @($member.displayName, $member.id) | Where-Object { $_ } | Select-Object -First 1
                             Type      = (([string]$member.'@odata.type') -replace '^#microsoft\.graph\.', '')
+                            ObjectId  = [string]$member.id
+                            AppId     = [string]$member.appId
                             Role      = $role
+                            Scope     = $scope
                             Finding   = "Member of role-assigned group $name"
                             Result    = 'Fail'
                         })
                 }
             } catch {
                 Write-Verbose "Could not read the members of group $($assignment.principalId): $($_.Exception.Message)"
-                $rows.Add([pscustomobject]@{ Principal = $name; Type = 'group'; Role = $role; Finding = 'Members could not be read'; Result = 'Investigate' })
+                $rows.Add([pscustomobject]@{ Principal = $name; Type = 'group'; ObjectId = [string]$assignment.principalId; AppId = ''; Role = $role; Scope = $scope; Finding = 'Members could not be read'; Result = 'Investigate' })
             }
         }
     }
@@ -103,11 +111,12 @@
         } else {
             "Well done. Every privileged role assignment to a workload identity has an end time.`n`n"
         }
-        $testResultMarkdown += "| Principal | Type | Privileged role | Finding | Result |`n"
-        $testResultMarkdown += "| --- | --- | --- | --- | --- |`n"
+        $testResultMarkdown += "| Principal | Type | Object ID | Application ID | Privileged role | Scope | Finding | Result |`n"
+        $testResultMarkdown += "| --- | --- | --- | --- | --- | --- | --- | --- |`n"
         foreach ($row in $rows) {
             $icon = switch ($row.Result) { 'Pass' { '✅ Pass' } 'Fail' { '❌ Fail' } default { '🔍 Investigate' } }
-            $testResultMarkdown += "| $(Get-MtSafeMarkdown $row.Principal) | $($row.Type) | $($row.Role) | $($row.Finding) | $icon |`n"
+            $appId = if ($row.AppId) { $row.AppId } else { '-' }
+            $testResultMarkdown += "| $(Get-MtSafeMarkdown $row.Principal) | $($row.Type) | $($row.ObjectId) | $appId | $($row.Role) | $($row.Scope) | $($row.Finding) | $icon |`n"
         }
     }
 
